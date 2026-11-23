@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accueil — Wiki Helldivers 2</title>
+  <link rel="stylesheet" href="/css/fiche.css" />
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="brand">HELLDIVERS 2 — WIKI</a>
+    <nav class="topnav">
+      <a href="/">Accueil</a>
+      <a href="/liste/pack">Packs</a>
+      <a href="/liste/arme">Armes</a>
+      <a href="/liste/terminides">Terminides</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="menu-group">
+        <h2>Catégories</h2>
+        <ul>
+          <% menu.catalogue.forEach((cat) => { %>
+            <li>
+              <a href="/liste/<%= cat.slug %>" class="<%= activeSlug === cat.slug ? 'active' : '' %>">
+                <%= cat.label %>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+
+      <div class="menu-group">
+        <h2>Faction</h2>
+        <ul>
+          <% menu.factions.forEach((fac) => { %>
+            <li>
+              <a href="/liste/<%= fac.slug %>" class="<%= activeSlug === fac.slug ? 'active' : '' %>">
+                <%= fac.label %>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="content">
+      <h1 class="fiche-titre">Accueil — Super-Terre</h1>
+
+      <% if (packMisEnAvant) { %>
+        <section class="zone-description">
+          <h2>Pack mis en avant : <%= packMisEnAvant.nom %></h2>
+          <p><%= packMisEnAvant.description %></p>
+          <p class="lien-action">
+            <a href="/fiche/pack/<%= packMisEnAvant.id %>">Voir la fiche du pack →</a>
+          </p>
+        </section>
+      <% } else { %>
+        <section class="zone-description">
+          <p>Choisis une catégorie ou une faction dans le menu de gauche.</p>
+        </section>
+      <% } %>
+    </main>
+  </div>
+</body>
+</html>
