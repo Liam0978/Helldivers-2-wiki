@@ -1,0 +1,15 @@
+{
+  "name": "wiki-helldivers2",
+  "version": "1.0.0",
+  "description": "Wiki dynamique Helldivers 2 en Node.js, Express, EJS et SQLite",
+  "main": "server.js",
+  "scripts": {
+    "init-db": "node db/init-db.js",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ejs": "^3.1.10",
+    "express": "^4.21.1",
+    "sqlite3": "^5.1.7"
+  }
+}
