@@ -8,8 +8,26 @@ Membres du Groupe :
 -Jocelyn Guillon
 -Mathis Thévenet
 
-
 Entités :
+
+Pack
+Stratagèmes
+Type_de_Stratagème
+Armes
+Type_d_Armes
+equipement
+Type_d_Equipement
+avoir_Stratageme
+avoir_Arme
+avoir_Equipement
+Faction
+Ennemi
+Type_D_Ennemi
+prefixe_navire
+suffixe_navire
+Amelioration
+Type_d_echantillon
+
 Ennemi (A)
 Pack (B)
 
