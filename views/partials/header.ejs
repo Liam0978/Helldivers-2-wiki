@@ -1,0 +1,30 @@
+<div class="hazard-strip"></div>
+<header class="topbar">
+  <div class="brand-bloc">
+    <a href="/" class="brand">
+      <span class="brand-emblem">HD2</span>
+      <span>HELLDIVERS 2 — WIKI</span>
+    </a>
+    <a href="/destroyer" class="destroyer-status" title="Modifier le nom de votre Super Destroyer">
+      <span class="status-dot"></span>
+      <span>VAISSEAU ACTIF : <strong id="header-destroyer-name">SES Épée de la Démocratie</strong></span>
+    </a>
+  </div>
+
+  <nav class="topnav" aria-label="Navigation principale">
+    <a href="/" class="<%= currentNav === 'accueil' ? 'active' : '' %>">Accueil</a>
+    <a href="/admin/bd" class="<%= currentNav === 'admin-bd' ? 'active' : '' %>">Modification de la BD</a>
+    <a href="/destroyer" class="<%= currentNav === 'destroyer' ? 'active' : '' %>">Éditeur de nom de Destroyer</a>
+    <a href="/recherche" class="<%= currentNav === 'recherche' ? 'active' : '' %>">Recherche globale</a>
+  </nav>
+</header>
+
+<script>
+  (function () {
+    const savedName = localStorage.getItem('hd2_destroyer_name');
+    const el = document.getElementById('header-destroyer-name');
+    if (savedName && el) {
+      el.textContent = savedName;
+    }
+  })();
+</script>

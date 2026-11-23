@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Éditeur de nom de Destroyer — Wiki Helldivers 2</title>
+  <link rel="stylesheet" href="/css/fiche.css" />
+</head>
+<body>
+  <%- include('partials/header', { currentNav: 'destroyer' }) %>
+
+  <div class="layout">
+    <%- include('partials/sidebar', { menu, activeSlug: null }) %>
+
+    <main class="content">
+      <div class="page-header">
+        <div>
+          <h1 class="fiche-titre">Éditeur de Nom de Super Destroyer</h1>
+          <p class="sous-titre">Configurez l'indicatif officiel de votre croiseur orbital de classe Super Destroyer.</p>
+        </div>
+      </div>
+
+      <div id="destroyer-feedback" class="alert-hd" style="display: none;"></div>
+
+      <section class="destroyer-plaque" aria-live="polite">
+        <div class="destroyer-plaque-label">Immatriculation Flotte de Super-Terre</div>
+        <div class="destroyer-plaque-nom" id="preview-destroyer-name">SES Épée de la Démocratie</div>
+        <div class="destroyer-plaque-devise" id="preview-destroyer-motto">« Pour la Liberté, la Paix et la Démocratie Contrôlée »</div>
+      </section>
+
+      <section class="panel-hd">
+        <h2>Générateur officiel (Préfixe + Suffixe)</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="select-prefixe">Préfixe du vaisseau</label>
+            <select id="select-prefixe" class="select-hd">
+              <option value="Épée">Épée</option>
+              <option value="Marteau">Marteau</option>
+              <option value="Bouclier">Bouclier</option>
+              <option value="Lance">Lance</option>
+              <option value="Étoile">Étoile</option>
+              <option value="Flamme">Flamme</option>
+              <option value="Poing">Poing</option>
+              <option value="Ombre">Ombre</option>
+              <option value="Aube">Aube</option>
+              <option value="Foudre">Foudre</option>
+              <option value="Voix">Voix</option>
+              <option value="Couronne">Couronne</option>
+              <option value="Gardien">Gardien</option>
+              <option value="Héraut">Héraut</option>
+              <option value="Bastion">Bastion</option>
+              <option value="Sentinelle">Sentinelle</option>
+              <option value="Phare">Phare</option>
+              <option value="Légion">Légion</option>
+              <option value="Titan">Titan</option>
+              <option value="Souverain">Souverain</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="select-suffixe">Suffixe idéologique</label>
+            <select id="select-suffixe" class="select-hd">
+              <option value="de la Démocratie">de la Démocratie</option>
+              <option value="de la Liberté">de la Liberté</option>
+              <option value="de la Super-Terre">de la Super-Terre</option>
+              <option value="de la Justice">de la Justice</option>
+              <option value="de la Vérité">de la Vérité</option>
+              <option value="de l'Égalité">de l'Égalité</option>
+              <option value="du Peuple">du Peuple</option>
+              <option value="de la Victoire">de la Victoire</option>
+              <option value="de la Bravoure">de la Bravoure</option>
+              <option value="de l'Aurore">de l'Aurore</option>
+              <option value="du Destin">du Destin</option>
+              <option value="de la Rédemption">de la Rédemption</option>
+              <option value="de la Paix">de la Paix</option>
+              <option value="de la Souveraineté">de la Souveraineté</option>
+              <option value="de la Constitution">de la Constitution</option>
+              <option value="des Étoiles">des Étoiles</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="custom-destroyer-input">Ou saisissez un nom personnalisé complet</label>
+            <input
+              type="text"
+              id="custom-destroyer-input"
+              class="input-hd"
+              placeholder="Ex : SES Marteau de la Liberté"
+            />
+          </div>
+
+          <div class="form-group full-width" style="flex-direction: row; flex-wrap: wrap; gap: 12px;">
+            <button type="button" id="btn-save-destroyer" class="btn-hd">Enregistrer le nom du Destroyer</button>
+            <button type="button" id="btn-random-destroyer" class="btn-hd btn-hd-secondary">Générer aléatoirement</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const prefixEl = document.getElementById('select-prefixe');
+      const suffixEl = document.getElementById('select-suffixe');
+      const customInput = document.getElementById('custom-destroyer-input');
+      const previewEl = document.getElementById('preview-destroyer-name');
+      const headerEl = document.getElementById('header-destroyer-name');
+      const feedbackEl = document.getElementById('destroyer-feedback');
+
+      function composeFromSelects() {
+        return 'SES ' + prefixEl.value + ' ' + suffixEl.value;
+      }
+
+      function updatePreview(name) {
+        previewEl.textContent = name;
+      }
+
+      const existing = localStorage.getItem('hd2_destroyer_name');
+      if (existing) {
+        updatePreview(existing);
+        customInput.value = existing;
+      } else {
+        customInput.value = composeFromSelects();
+      }
+
+      prefixEl.addEventListener('change', () => {
+        const composed = composeFromSelects();
+        customInput.value = composed;
+        updatePreview(composed);
+      });
+
+      suffixEl.addEventListener('change', () => {
+        const composed = composeFromSelects();
+        customInput.value = composed;
+        updatePreview(composed);
+      });
+
+      customInput.addEventListener('input', () => {
+        const val = customInput.value.trim();
+        updatePreview(val || composeFromSelects());
+      });
+
+      document.getElementById('btn-random-destroyer').addEventListener('click', () => {
+        prefixEl.selectedIndex = Math.floor(Math.random() * prefixEl.options.length);
+        suffixEl.selectedIndex = Math.floor(Math.random() * suffixEl.options.length);
+        const composed = composeFromSelects();
+        customInput.value = composed;
+        updatePreview(composed);
+      });
+
+      document.getElementById('btn-save-destroyer').addEventListener('click', () => {
+        let finalName = customInput.value.trim() || composeFromSelects();
+        if (!finalName.toUpperCase().startsWith('SES ')) {
+          finalName = 'SES ' + finalName;
+        }
+        customInput.value = finalName;
+        localStorage.setItem('hd2_destroyer_name', finalName);
+        updatePreview(finalName);
+        if (headerEl) headerEl.textContent = finalName;
+
+        feedbackEl.textContent = 'Nouvelle immatriculation homologuée par le Ministère de la Vérité : ' + finalName;
+        feedbackEl.style.display = 'block';
+      });
+    })();
+  </script>
+</body>
+</html>
