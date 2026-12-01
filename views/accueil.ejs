@@ -7,62 +7,85 @@
   <link rel="stylesheet" href="/css/fiche.css" />
 </head>
 <body>
-  <header class="topbar">
-    <a href="/" class="brand">HELLDIVERS 2 — WIKI</a>
-    <nav class="topnav">
-      <a href="/">Accueil</a>
-      <a href="/liste/pack">Packs</a>
-      <a href="/liste/arme">Armes</a>
-      <a href="/liste/terminides">Terminides</a>
-    </nav>
-  </header>
+  <%- include('partials/header', { currentNav: 'accueil' }) %>
 
   <div class="layout">
-    <aside class="sidebar">
-      <div class="menu-group">
-        <h2>Catégories</h2>
-        <ul>
-          <% menu.catalogue.forEach((cat) => { %>
-            <li>
-              <a href="/liste/<%= cat.slug %>" class="<%= activeSlug === cat.slug ? 'active' : '' %>">
-                <%= cat.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-
-      <div class="menu-group">
-        <h2>Faction</h2>
-        <ul>
-          <% menu.factions.forEach((fac) => { %>
-            <li>
-              <a href="/liste/<%= fac.slug %>" class="<%= activeSlug === fac.slug ? 'active' : '' %>">
-                <%= fac.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-    </aside>
+    <%- include('partials/sidebar', { menu, activeSlug }) %>
 
     <main class="content">
-      <h1 class="fiche-titre">Accueil — Super-Terre</h1>
+      <div class="page-header">
+        <div>
+          <h1 class="fiche-titre">Terminal Tactique — Super-Terre</h1>
+          <p class="sous-titre">Base de données officielle du Ministère de la Vérité pour les Helldivers déployés.</p>
+        </div>
+      </div>
+
+      <section class="hero-superterre">
+        <span class="hero-tag">Transmission Prioritaire</span>
+        <h2>Bienvenue à bord du <span id="accueil-destroyer-name">SES Épée de la Démocratie</span></h2>
+        <p>
+          Consultez l'arsenal homologué, les stratagèmes orbitaux, les améliorations de modules de vaisseau et les rapports de renseignement sur les menaces ennemies.
+        </p>
+        <div class="hero-actions">
+          <a href="/recherche" class="btn-hd">Recherche globale & filtres</a>
+          <a href="/destroyer" class="btn-hd btn-hd-secondary">Renommer le Destroyer</a>
+          <a href="/admin/bd" class="btn-hd btn-hd-secondary">Gérer la base de données</a>
+        </div>
+      </section>
+
+      <% if (typeof statsGlobales !== 'undefined' && statsGlobales) { %>
+        <section class="stats-compteurs" aria-label="Statistiques de la base de données">
+          <a href="/liste/arme" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.armes %></span>
+            <span class="compteur-label">Armes</span>
+          </a>
+          <a href="/liste/stratageme" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.stratagemes %></span>
+            <span class="compteur-label">Stratagèmes</span>
+          </a>
+          <a href="/liste/equipement" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.equipements %></span>
+            <span class="compteur-label">Équipements</span>
+          </a>
+          <a href="/liste/amelioration" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.ameliorations %></span>
+            <span class="compteur-label">Améliorations</span>
+          </a>
+          <a href="/liste/pack" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.packs %></span>
+            <span class="compteur-label">Obligations de guerre</span>
+          </a>
+          <a href="/liste/ennemi" class="compteur-carte">
+            <span class="compteur-valeur"><%= statsGlobales.ennemis %></span>
+            <span class="compteur-label">Ennemis recensés</span>
+          </a>
+        </section>
+      <% } %>
 
       <% if (packMisEnAvant) { %>
-        <section class="zone-description">
-          <h2>Pack mis en avant : <%= packMisEnAvant.nom %></h2>
+        <section class="panel-hd">
+          <h2>Obligation de guerre mise en avant : <%= packMisEnAvant.nom %></h2>
           <p><%= packMisEnAvant.description %></p>
           <p class="lien-action">
-            <a href="/fiche/pack/<%= packMisEnAvant.id %>">Voir la fiche du pack →</a>
+            <a href="/fiche/pack/<%= packMisEnAvant.id %>">Consulter la fiche du pack →</a>
           </p>
         </section>
       <% } else { %>
-        <section class="zone-description">
-          <p>Choisis une catégorie ou une faction dans le menu de gauche.</p>
+        <section class="panel-hd">
+          <p>Choisissez une catégorie ou une faction dans le menu tactique à gauche.</p>
         </section>
       <% } %>
     </main>
   </div>
+
+  <script>
+    (function () {
+      const savedName = localStorage.getItem('hd2_destroyer_name');
+      const heroEl = document.getElementById('accueil-destroyer-name');
+      if (savedName && heroEl) {
+        heroEl.textContent = savedName;
+      }
+    })();
+  </script>
 </body>
 </html>

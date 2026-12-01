@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Modification de la BD — Wiki Helldivers 2</title>
+  <link rel="stylesheet" href="/css/fiche.css" />
+</head>
+<body>
+  <%- include('partials/header', { currentNav: 'admin-bd' }) %>
+
+  <div class="layout">
+    <%- include('partials/sidebar', { menu, activeSlug: null }) %>
+
+    <main class="content">
+      <div class="page-header">
+        <div>
+          <h1 class="fiche-titre">Modification de la Base de Données</h1>
+          <p class="sous-titre">Ajoutez, modifiez ou supprimez directement les enregistrements SQLite du wiki.</p>
+        </div>
+      </div>
+
+      <% if (message) { %>
+        <div class="alert-hd <%= messageType === 'error' ? 'error' : '' %>"><%= message %></div>
+      <% } %>
+
+      <nav class="tabs-bar" aria-label="Tables de la base de données">
+        <% Object.keys(tablesConfig).forEach((key) => { %>
+          <a href="/admin/bd?table=<%= key %>" class="tab-btn <%= activeTable === key ? 'active' : '' %>">
+            <%= tablesConfig[key].label %>
+          </a>
+        <% }) %>
+      </nav>
+
+      <section class="panel-hd">
+        <h2><%= editItem ? 'Modifier : ' + editItem.nom : 'Ajouter dans « ' + currentConfig.label + ' »' %></h2>
+
+        <form
+          action="<%= editItem ? '/admin/bd/' + activeTable + '/update/' + editItem.id : '/admin/bd/' + activeTable + '/create' %>"
+          method="POST"
+          class="form-grid"
+        >
+          <% currentConfig.fields.forEach((field) => { %>
+            <div class="form-group <%= field.type === 'textarea' ? 'full-width' : '' %>">
+              <label for="field-<%= field.name %>"><%= field.label %></label>
+
+              <% if (field.type === 'textarea') { %>
+                <textarea
+                  id="field-<%= field.name %>"
+                  name="<%= field.name %>"
+                  class="textarea-hd"
+                  placeholder="<%= field.placeholder || '' %>"
+                ><%= editItem && editItem[field.name] !== null && editItem[field.name] !== undefined ? editItem[field.name] : '' %></textarea>
+              <% } else if (field.type === 'select') { %>
+                <select id="field-<%= field.name %>" name="<%= field.name %>" class="select-hd">
+                  <% field.options.forEach((opt) => {
+                    const val = typeof opt === 'object' ? opt.value : opt;
+                    const lbl = typeof opt === 'object' ? opt.label : opt;
+                  %>
+                    <option
+                      value="<%= val %>"
+                      <%= editItem && editItem[field.name] == val ? 'selected' : '' %>
+                    ><%= lbl %></option>
+                  <% }) %>
+                </select>
+              <% } else { %>
+                <input
+                  type="<%= field.type || 'text' %>"
+                  id="field-<%= field.name %>"
+                  name="<%= field.name %>"
+                  class="input-hd"
+                  placeholder="<%= field.placeholder || '' %>"
+                  <%= field.required ? 'required' : '' %>
+                  value="<%= editItem && editItem[field.name] !== null && editItem[field.name] !== undefined ? editItem[field.name] : '' %>"
+                />
+              <% } %>
+            </div>
+          <% }) %>
+
+          <div class="form-group full-width" style="flex-direction: row; flex-wrap: wrap; gap: 12px; margin-top: 6px;">
+            <button type="submit" class="btn-hd">
+              <%= editItem ? 'Enregistrer les modifications' : 'Ajouter à la base de données' %>
+            </button>
+            <% if (editItem) { %>
+              <a href="/admin/bd?table=<%= activeTable %>" class="btn-hd btn-hd-secondary">Annuler l'édition</a>
+            <% } %>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel-hd">
+        <h2>Contenu actuel — <%= currentConfig.label %> (<%= rows.length %>)</h2>
+        <% if (rows.length > 0) { %>
+          <div class="table-wrapper">
+            <table class="table-hd">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <% currentConfig.columns.forEach((col) => { %>
+                    <th><%= col.label %></th>
+                  <% }) %>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% rows.forEach((row) => { %>
+                  <tr>
+                    <td><strong>#<%= row.id %></strong></td>
+                    <% currentConfig.columns.forEach((col) => { %>
+                      <td><%= row[col.name] !== null && row[col.name] !== undefined ? row[col.name] : '—' %></td>
+                    <% }) %>
+                    <td>
+                      <div class="actions-cell">
+                        <a href="/admin/bd?table=<%= activeTable %>&edit=<%= row.id %>" class="btn-hd btn-hd-secondary btn-hd-small">Modifier</a>
+                        <form
+                          action="/admin/bd/<%= activeTable %>/delete/<%= row.id %>"
+                          method="POST"
+                          onsubmit="return confirm('Supprimer définitivement cet enregistrement ?');"
+                        >
+                          <button type="submit" class="btn-hd btn-hd-danger">Supprimer</button>
+                        </form>
+                      </div>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } else { %>
+          <p>Aucun enregistrement dans cette table.</p>
+        <% } %>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

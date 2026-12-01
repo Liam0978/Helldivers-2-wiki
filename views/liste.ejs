@@ -7,59 +7,47 @@
   <link rel="stylesheet" href="/css/fiche.css" />
 </head>
 <body>
-  <header class="topbar">
-    <a href="/" class="brand">HELLDIVERS 2 — WIKI</a>
-    <nav class="topnav">
-      <a href="/">Accueil</a>
-      <a href="/liste/pack">Packs</a>
-      <a href="/liste/arme">Armes</a>
-      <a href="/liste/terminides">Terminides</a>
-    </nav>
-  </header>
+  <%- include('partials/header', { currentNav: '' }) %>
 
   <div class="layout">
-    <aside class="sidebar">
-      <div class="menu-group">
-        <h2>Catégories</h2>
-        <ul>
-          <% menu.catalogue.forEach((cat) => { %>
-            <li>
-              <a href="/liste/<%= cat.slug %>" class="<%= activeSlug === cat.slug ? 'active' : '' %>">
-                <%= cat.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-
-      <div class="menu-group">
-        <h2>Faction</h2>
-        <ul>
-          <% menu.factions.forEach((fac) => { %>
-            <li>
-              <a href="/liste/<%= fac.slug %>" class="<%= activeSlug === fac.slug ? 'active' : '' %>">
-                <%= fac.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-    </aside>
+    <%- include('partials/sidebar', { menu, activeSlug }) %>
 
     <main class="content">
-      <h1 class="fiche-titre"><%= titre %></h1>
+      <div class="page-header">
+        <div>
+          <h1 class="fiche-titre"><%= titre %></h1>
+          <p class="sous-titre"><%= items ? items.length : 0 %> entrée(s) répertoriée(s) dans les archives.</p>
+        </div>
+        <a href="/admin/bd?table=<%= tableSlug || 'arme' %>" class="btn-hd btn-hd-secondary">+ Ajouter une entrée</a>
+      </div>
 
       <% if (items && items.length > 0) { %>
         <div class="liste-cartes">
           <% items.forEach((item) => { %>
             <a href="<%= item.url %>" class="carte-item">
-              <h2><%= item.nom %></h2>
-              <p><%= item.description %></p>
+              <div>
+                <div class="carte-item-header">
+                  <h2><%= item.nom %></h2>
+                  <% if (item.badge) { %>
+                    <span class="badge-hd badge-yellow"><%= item.badge %></span>
+                  <% } %>
+                </div>
+                <p><%= item.description || 'Aucune description disponible.' %></p>
+              </div>
+              <% if (item.meta && item.meta.length > 0) { %>
+                <div class="carte-meta">
+                  <% item.meta.forEach((m) => { %>
+                    <span class="badge-hd <%= m.classe || '' %>"><%= m.texte %></span>
+                  <% }) %>
+                </div>
+              <% } %>
             </a>
           <% }) %>
         </div>
       <% } else { %>
-        <p>Aucun élément trouvé dans cette catégorie pour le moment.</p>
+        <div class="panel-hd">
+          <p>Aucun élément trouvé dans cette catégorie pour le moment.</p>
+        </div>
       <% } %>
     </main>
   </div>
