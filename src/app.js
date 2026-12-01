@@ -5,17 +5,18 @@ const { notFoundHandler, serverErrorHandler } = require('./middlewares/errorHand
 
 const app = express();
 
-// Configuration du moteur de templates EJS (dossier views à la racine)
+// Configuration du moteur de templates EJS
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 
-// Dossier des fichiers statiques (CSS, images)
+// Fichiers statiques (CSS, images) et lecture des formulaires POST
 app.use(express.static(path.join(__dirname, '..', 'public')));
+app.use(express.urlencoded({ extended: true }));
 
-// Branchement des routes principales du wiki
+// Branchement de toutes les routes du wiki
 app.use('/', wikiRoutes);
 
-// Gestion des erreurs (page introuvable 404 puis erreur serveur 500)
+// Gestion des erreurs (toujours en dernier)
 app.use(notFoundHandler);
 app.use(serverErrorHandler);
 

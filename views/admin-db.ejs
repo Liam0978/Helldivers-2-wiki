@@ -53,11 +53,14 @@
                 ><%= editItem && editItem[field.name] !== null && editItem[field.name] !== undefined ? editItem[field.name] : '' %></textarea>
               <% } else if (field.type === 'select') { %>
                 <select id="field-<%= field.name %>" name="<%= field.name %>" class="select-hd">
-                  <% field.options.forEach((opt) => { %>
+                  <% field.options.forEach((opt) => {
+                    const val = typeof opt === 'object' ? opt.value : opt;
+                    const lbl = typeof opt === 'object' ? opt.label : opt;
+                  %>
                     <option
-                      value="<%= opt %>"
-                      <%= editItem && editItem[field.name] === opt ? 'selected' : '' %>
-                    ><%= opt %></option>
+                      value="<%= val %>"
+                      <%= editItem && editItem[field.name] == val ? 'selected' : '' %>
+                    ><%= lbl %></option>
                   <% }) %>
                 </select>
               <% } else { %>
@@ -112,7 +115,7 @@
                         <form
                           action="/admin/bd/<%= activeTable %>/delete/<%= row.id %>"
                           method="POST"
-                          onsubmit="return confirm('Supprimer définitivement « <%= row.nom %> » ?');"
+                          onsubmit="return confirm('Supprimer définitivement cet enregistrement ?');"
                         >
                           <button type="submit" class="btn-hd btn-hd-danger">Supprimer</button>
                         </form>

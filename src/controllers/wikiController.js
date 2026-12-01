@@ -1,106 +1,82 @@
 const { CATEGORIES, getMenuCategories } = require('../config/categories');
-const {
-  getPackMisEnAvant,
-  getElementsParCategorie,
-  getElementParId,
-  getContenuPack
-} = require('../models/wikiModel');
-const { normaliserFiche } = require('../utils/formatFiche');
+const model = require('../models/wikiModel');
 
-// 1. Page d'accueil
-async function afficherAccueil(req, res, next) {
+const afficherAccueil = async (req, res, next) => {
   try {
-    const menu = getMenuCategories();
-    const packMisEnAvant = await getPackMisEnAvant();
+    res.render('accueil', { menu: getMenuCategories(), activeSlug: null, ...(await model.getDonneesAccueil()) });
+  } catch (err) { next(err); }
+};
 
-    res.render('accueil', {
-      menu,
-      activeSlug: null,
-      packMisEnAvant
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-// 2. Page intermédiaire : liste d'une catégorie ou d'une faction
-async function afficherListe(req, res, next) {
+const afficherListe = async (req, res, next) => {
   try {
     const slug = req.params.categorie.toLowerCase();
     const cfg = CATEGORIES[slug];
-
-    if (!cfg) {
-      return res.status(404).send('Catégorie introuvable.');
-    }
-
-    const menu = getMenuCategories();
-    const rows = await getElementsParCategorie(cfg);
+    if (!cfg) return res.status(404).send('Catégorie introuvable.');
     const ficheSlug = cfg.ficheSlug || slug;
+    const items = await model.getListeParCategorie(ficheSlug, cfg);
+    res.render('liste', { menu: getMenuCategories(), activeSlug: cfg.menuSlug || slug, titre: cfg.label, tableSlug: ficheSlug, items });
+  } catch (err) { next(err); }
+};
 
-    const items = rows.map((r) => ({
-      id: r.id,
-      nom: r.nom,
-      description: r.description || '',
-      image: r.image || null,
-      url: `/fiche/${ficheSlug}/${r.id}`
-    }));
-
-    res.render('liste', {
-      menu,
-      activeSlug: cfg.menuSlug || slug,
-      titre: cfg.label,
-      items
-    });
-  } catch (err) {
-    next(err);
-  }
-}
-
-// 3. Page produit : fiche détaillée d'un élément
-async function afficherFiche(req, res, next) {
+const afficherFiche = async (req, res, next) => {
   try {
-    const categorie = req.params.categorie.toLowerCase();
+    const slug = req.params.categorie.toLowerCase();
     const id = Number(req.params.id);
-    const cfg = CATEGORIES[categorie];
+    const cfg = CATEGORIES[slug];
+    if (!cfg || !Number.isInteger(id) || id <= 0) return res.status(404).send('Fiche introuvable.');
+    const ficheSlug = cfg.ficheSlug || slug;
+    const data = await model.getFicheDetaillee(ficheSlug, id);
+    if (!data) return res.status(404).send('Élément introuvable.');
+    res.render('fiche-produit', { menu: getMenuCategories(), tableSlug: ficheSlug, ...data });
+  } catch (err) { next(err); }
+};
 
-    if (!cfg || !Number.isInteger(id) || id <= 0) {
-      return res.status(404).send('Fiche introuvable.');
-    }
+const afficherRecherche = async (req, res, next) => {
+  try {
+    const filtres = {
+      q: (req.query.q || '').trim(),
+      type: req.query.type || 'all',
+      echantillon: req.query.echantillon || '',
+      cat_stratageme: req.query.cat_stratageme || '',
+      faction: req.query.faction || '',
+      penetration: req.query.penetration || ''
+    };
+    res.render('recherche', { menu: getMenuCategories(), filtres, ...(await model.rechercher(filtres)) });
+  } catch (err) { next(err); }
+};
 
-    const menu = getMenuCategories();
-    const row = await getElementParId(cfg, id);
+const afficherDestroyer = async (req, res, next) => {
+  try {
+    res.render('destroyer', { menu: getMenuCategories(), ...(await model.getNomsDestroyer()) });
+  } catch (err) { next(err); }
+};
 
-    if (!row) {
-      return res.status(404).send('Élément introuvable dans cette catégorie.');
-    }
+const afficherAdminBd = async (req, res, next) => {
+  try {
+    const editId = Number(req.query.edit);
+    const data = await model.getAdminData(req.query.table, Number.isInteger(editId) && editId > 0 ? editId : null);
+    res.render('admin-db', { menu: getMenuCategories(), message: req.query.msg || null, messageType: req.query.type || 'success', ...data });
+  } catch (err) { next(err); }
+};
 
-    const fiche = normaliserFiche(categorie, row);
-    let elementsLies = [];
-    let retourListeUrl = `/liste/${categorie}`;
-    let activeSlug = categorie;
-
-    // Si c'est un ennemi, le bouton "Retour" ramène vers sa faction (Terminides, Automatons, Illuministes)
-    if (categorie === 'ennemi' && row.faction) {
-      const factionSlug = row.faction.toLowerCase();
-      retourListeUrl = `/liste/${factionSlug}`;
-      activeSlug = CATEGORIES[factionSlug]?.menuSlug || factionSlug;
-    }
-
-    // Si c'est un pack, on affiche les armes et équipements qu'il contient
-    if (categorie === 'pack') {
-      elementsLies = await getContenuPack(id);
-    }
-
-    res.render('fiche-produit', {
-      menu,
-      activeSlug,
-      fiche,
-      elementsLies,
-      retourListeUrl
-    });
+const actionAdminBd = (fn, msg) => async (req, res) => {
+  const { table, id } = req.params;
+  try {
+    await fn(table, Number(id), req.body);
+    res.redirect(`/admin/bd?table=${encodeURIComponent(table)}&msg=${encodeURIComponent(msg)}`);
   } catch (err) {
-    next(err);
+    res.redirect(`/admin/bd?table=${encodeURIComponent(table)}&type=error&msg=${encodeURIComponent(err.message)}`);
   }
-}
+};
 
-module.exports = { afficherAccueil, afficherListe, afficherFiche };
+module.exports = {
+  afficherAccueil,
+  afficherListe,
+  afficherFiche,
+  afficherRecherche,
+  afficherDestroyer,
+  afficherAdminBd,
+  creerEntreeBd: actionAdminBd((t, _, body) => model.createRow(t, body), 'Enregistrement ajouté.'),
+  modifierEntreeBd: actionAdminBd((t, id, body) => model.updateRow(t, id, body), 'Enregistrement mis à jour.'),
+  supprimerEntreeBd: actionAdminBd((t, id) => model.deleteRow(t, id), 'Enregistrement supprimé.')
+};

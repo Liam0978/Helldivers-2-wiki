@@ -24,7 +24,7 @@
 
       <section class="destroyer-plaque" aria-live="polite">
         <div class="destroyer-plaque-label">Immatriculation Flotte de Super-Terre</div>
-        <div class="destroyer-plaque-nom" id="preview-destroyer-name">SES Épée de la Démocratie</div>
+        <div class="destroyer-plaque-nom" id="preview-destroyer-name">SES Fierté de la Démocratie</div>
         <div class="destroyer-plaque-devise" id="preview-destroyer-motto">« Pour la Liberté, la Paix et la Démocratie Contrôlée »</div>
       </section>
 
@@ -34,48 +34,18 @@
           <div class="form-group">
             <label for="select-prefixe">Préfixe du vaisseau</label>
             <select id="select-prefixe" class="select-hd">
-              <option value="Épée">Épée</option>
-              <option value="Marteau">Marteau</option>
-              <option value="Bouclier">Bouclier</option>
-              <option value="Lance">Lance</option>
-              <option value="Étoile">Étoile</option>
-              <option value="Flamme">Flamme</option>
-              <option value="Poing">Poing</option>
-              <option value="Ombre">Ombre</option>
-              <option value="Aube">Aube</option>
-              <option value="Foudre">Foudre</option>
-              <option value="Voix">Voix</option>
-              <option value="Couronne">Couronne</option>
-              <option value="Gardien">Gardien</option>
-              <option value="Héraut">Héraut</option>
-              <option value="Bastion">Bastion</option>
-              <option value="Sentinelle">Sentinelle</option>
-              <option value="Phare">Phare</option>
-              <option value="Légion">Légion</option>
-              <option value="Titan">Titan</option>
-              <option value="Souverain">Souverain</option>
+              <% (prefixes && prefixes.length ? prefixes : ['SES Fierté de', 'SES Marteau de', 'SES Étoile de', 'SES Bouclier de', 'SES Poing de']).forEach((p) => { %>
+                <option value="<%= p %>"><%= p %></option>
+              <% }) %>
             </select>
           </div>
 
           <div class="form-group">
             <label for="select-suffixe">Suffixe idéologique</label>
             <select id="select-suffixe" class="select-hd">
-              <option value="de la Démocratie">de la Démocratie</option>
-              <option value="de la Liberté">de la Liberté</option>
-              <option value="de la Super-Terre">de la Super-Terre</option>
-              <option value="de la Justice">de la Justice</option>
-              <option value="de la Vérité">de la Vérité</option>
-              <option value="de l'Égalité">de l'Égalité</option>
-              <option value="du Peuple">du Peuple</option>
-              <option value="de la Victoire">de la Victoire</option>
-              <option value="de la Bravoure">de la Bravoure</option>
-              <option value="de l'Aurore">de l'Aurore</option>
-              <option value="du Destin">du Destin</option>
-              <option value="de la Rédemption">de la Rédemption</option>
-              <option value="de la Paix">de la Paix</option>
-              <option value="de la Souveraineté">de la Souveraineté</option>
-              <option value="de la Constitution">de la Constitution</option>
-              <option value="des Étoiles">des Étoiles</option>
+              <% (suffixes && suffixes.length ? suffixes : ['la Démocratie', "l'Aube", 'la Liberté', 'la Justice', 'la Super-Terre']).forEach((s) => { %>
+                <option value="<%= s %>"><%= s %></option>
+              <% }) %>
             </select>
           </div>
 
@@ -108,7 +78,8 @@
       const feedbackEl = document.getElementById('destroyer-feedback');
 
       function composeFromSelects() {
-        return 'SES ' + prefixEl.value + ' ' + suffixEl.value;
+        const full = prefixEl.value + ' ' + suffixEl.value;
+        return full.toUpperCase().startsWith('SES ') ? full : 'SES ' + full;
       }
 
       function updatePreview(name) {
@@ -116,12 +87,9 @@
       }
 
       const existing = localStorage.getItem('hd2_destroyer_name');
-      if (existing) {
-        updatePreview(existing);
-        customInput.value = existing;
-      } else {
-        customInput.value = composeFromSelects();
-      }
+      const initial = existing || composeFromSelects();
+      updatePreview(initial);
+      customInput.value = initial;
 
       prefixEl.addEventListener('change', () => {
         const composed = composeFromSelects();
