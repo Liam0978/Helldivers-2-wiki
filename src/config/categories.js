@@ -1,4 +1,11 @@
-const factionCfg = (label, slug) => ({ label, faction: label, ficheSlug: 'ennemi', menuSlug: slug });
+function factionCfg(label, slug) {
+  return {
+    label,
+    faction: label,
+    ficheSlug: 'ennemi',
+    menuSlug: slug
+  };
+}
 
 const CATEGORIES = {
   pack: { label: 'Packs' },
@@ -14,11 +21,35 @@ const CATEGORIES = {
   'illuminés': factionCfg('Illuministes', 'illuministes')
 };
 
-const getMenuCategories = () => ({
-  catalogue: ['pack', 'stratageme', 'arme', 'equipement', 'amelioration'].map((slug) => ({ slug, label: CATEGORIES[slug].label })),
-  factions: ['terminides', 'automatons', 'illuministes'].map((slug) => ({ slug, label: CATEGORIES[slug].label }))
-});
+function getMenuCategories() {
+  return {
+    catalogue: [
+      { slug: 'pack', label: CATEGORIES.pack.label },
+      { slug: 'stratageme', label: CATEGORIES.stratageme.label },
+      { slug: 'arme', label: CATEGORIES.arme.label },
+      { slug: 'equipement', label: CATEGORIES.equipement.label },
+      { slug: 'amelioration', label: CATEGORIES.amelioration.label }
+    ],
+    factions: [
+      { slug: 'terminides', label: CATEGORIES.terminides.label },
+      { slug: 'automatons', label: CATEGORIES.automatons.label },
+      { slug: 'illuministes', label: CATEGORIES.illuministes.label }
+    ]
+  };
+}
 
-const formatImagePath = (img) => (!img ? null : /^(https?:\/\/|\/)/.test(img) ? img : `/images/${img}`);
+function formatImagePath(image) {
+  if (!image) return null;
+
+  if (
+    image.startsWith('http://') ||
+    image.startsWith('https://') ||
+    image.startsWith('/')
+  ) {
+    return image;
+  }
+
+  return `/images/${image}`;
+}
 
 module.exports = { CATEGORIES, getMenuCategories, formatImagePath };

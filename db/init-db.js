@@ -14,28 +14,32 @@ const db = new sqlite3.Database(dbPath);
 const schemaSQL = fs.readFileSync(schemaPath, 'utf8');
 const seedSQL = fs.readFileSync(seedPath, 'utf8');
 
-db.serialize(() => {
-  db.exec('PRAGMA foreign_keys = ON;', (pragmaErr) => {
-    if (pragmaErr) {
-      console.error('Erreur PRAGMA :', pragmaErr.message);
-      process.exit(1);
-    }
-
-    db.exec(schemaSQL, (schemaErr) => {
-      if (schemaErr) {
-        console.error('Erreur schema.sql :', schemaErr.message);
-        process.exit(1);
+function executerSQL(requete, nomFichier) {
+  return new Promise((resolve, reject) => {
+    db.exec(requete, (error) => {
+      if (error) {
+        reject(new Error(`${nomFichier} : ${error.message}`));
+        return;
       }
 
-      db.exec(seedSQL, (seedErr) => {
-        if (seedErr) {
-          console.error('Erreur seed.sql :', seedErr.message);
-          process.exit(1);
-        }
-
-        console.log('Base SQLite créée et remplie avec succès :', dbPath);
-        db.close();
-      });
+      resolve();
     });
   });
-});
+}
+
+async function initialiserBase() {
+  try {
+    await executerSQL('PRAGMA foreign_keys = ON;', 'Erreur PRAGMA');
+    await executerSQL(schemaSQL, 'Erreur schema.sql');
+    await executerSQL(seedSQL, 'Erreur seed.sql');
+
+    console.log('Base SQLite créée et remplie avec succès :', dbPath);
+  } catch (error) {
+    console.error(error.message);
+    process.exitCode = 1;
+  } finally {
+    db.close();
+  }
+}
+
+initialiserBase();

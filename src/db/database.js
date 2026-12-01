@@ -8,11 +8,7 @@ db.run('PRAGMA foreign_keys = ON;');
 function allAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.all(sql, params, (error, rows) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
+      if (error) return reject(error);
       resolve(rows);
     });
   });
@@ -21,11 +17,7 @@ function allAsync(sql, params = []) {
 function getAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
     db.get(sql, params, (error, row) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-
+      if (error) return reject(error);
       resolve(row);
     });
   });
@@ -33,12 +25,8 @@ function getAsync(sql, params = []) {
 
 function runAsync(sql, params = []) {
   return new Promise((resolve, reject) => {
-    db.run(sql, params, function (error) {
-      if (error) {
-        reject(error);
-        return;
-      }
-
+    db.run(sql, params, (error) => {
+      if (error) return reject(error);
       resolve();
     });
   });

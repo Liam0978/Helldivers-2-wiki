@@ -43,19 +43,70 @@ async function getDonneesAccueil() {
 // 2. LISTES PAR CATÉGORIE
 async function getListeParCategorie(slug, cfg) {
   if (slug === 'arme') {
-    const rows = await allAsync('SELECT a.*, ta.nom AS type_nom, ta.emplacement FROM arme a LEFT JOIN type_arme ta ON ta.id = a.id_type_arme ORDER BY a.id');
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description || '', badge: r.type_nom, url: `/fiche/arme/${r.id}`,
-      meta: [r.emplacement && { texte: r.emplacement }, r.degats && { texte: `${r.degats} dégâts` }, r.penetration_blindage && { texte: `Pén. ${r.penetration_blindage}`, classe: 'badge-yellow' }].filter(Boolean)
-    }));
+    const rows = await allAsync(`
+      SELECT a.*, ta.nom AS type_nom, ta.emplacement
+      FROM arme a
+      LEFT JOIN type_arme ta ON ta.id = a.id_type_arme
+      ORDER BY a.id
+    `);
+
+    return rows.map((arme) => {
+      const meta = [];
+
+      if (arme.emplacement) {
+        meta.push({ texte: arme.emplacement });
+      }
+      if (arme.degats) {
+        meta.push({ texte: `${arme.degats} dégâts` });
+      }
+      if (arme.penetration_blindage) {
+        meta.push({
+          texte: `Pén. ${arme.penetration_blindage}`,
+          classe: 'badge-yellow'
+        });
+      }
+
+      return {
+        id: arme.id,
+        nom: arme.nom,
+        description: arme.description || '',
+        badge: arme.type_nom,
+        url: `/fiche/arme/${arme.id}`,
+        meta
+      };
+    });
   }
 
   if (slug === 'stratageme') {
-    const rows = await allAsync('SELECT s.*, ts.nom AS type_nom FROM stratageme s LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme ORDER BY s.id');
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description || '', badge: r.type_nom, url: `/fiche/stratageme/${r.id}`,
-      meta: [r.combinaison && { texte: r.combinaison, classe: 'badge-yellow' }, r.temps_recharge && { texte: `${r.temps_recharge}s` }].filter(Boolean)
-    }));
+    const rows = await allAsync(`
+      SELECT s.*, ts.nom AS type_nom
+      FROM stratageme s
+      LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme
+      ORDER BY s.id
+    `);
+
+    return rows.map((stratageme) => {
+      const meta = [];
+
+      if (stratageme.combinaison) {
+        meta.push({
+          texte: stratageme.combinaison,
+          classe: 'badge-yellow'
+        });
+      }
+      if (stratageme.temps_recharge) {
+        meta.push({ texte: `${stratageme.temps_recharge}s` });
+      }
+
+      return {
+        id: stratageme.id,
+        nom: stratageme.nom,
+        description: stratageme.description || '',
+        badge: stratageme.type_nom,
+        url: `/fiche/stratageme/${stratageme.id}`,
+        meta
+      };
+    });
   }
 
   if (slug === 'amelioration') {
@@ -63,42 +114,130 @@ async function getListeParCategorie(slug, cfg) {
     const couts = await allAsync(
       'SELECT c.id_amelioration, c.quantite, te.id AS id_type, te.nom FROM couter c JOIN type_echantillon te ON te.id = c.id_type_echantillon ORDER BY te.id'
     );
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description_effet || '', url: `/fiche/amelioration/${r.id}`,
-      badge: r.branche ? `${r.branche} (Tier ${r.niveau_tier})` : `Tier ${r.niveau_tier}`,
-      meta: couts
-        .filter((cout) => cout.id_amelioration === r.id)
-        .map((cout) => ({
+    return rows.map((amelioration) => {
+      const meta = [];
+      const coutsAmelioration = couts.filter(
+        (cout) => cout.id_amelioration === amelioration.id
+      );
+
+      for (const cout of coutsAmelioration) {
+        meta.push({
           texte: `${cout.quantite} ${cout.nom}`,
           classe: BADGES_ECHANTILLONS[cout.id_type] || 'badge-commun'
-        }))
-    }));
+        });
+      }
+
+      let badge = `Tier ${amelioration.niveau_tier}`;
+      if (amelioration.branche) {
+        badge = `${amelioration.branche} (Tier ${amelioration.niveau_tier})`;
+      }
+
+      return {
+        id: amelioration.id,
+        nom: amelioration.nom,
+        description: amelioration.description_effet || '',
+        url: `/fiche/amelioration/${amelioration.id}`,
+        badge,
+        meta
+      };
+    });
   }
 
   if (slug === 'equipement') {
-    const rows = await allAsync('SELECT e.*, te.nom AS type_nom FROM equipement e LEFT JOIN type_equipement te ON te.id = e.id_type_equipement ORDER BY e.id');
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description || '', badge: r.type_nom, url: `/fiche/equipement/${r.id}`,
-      meta: [r.effets && { texte: r.effets, classe: 'badge-yellow' }, r.resistance && { texte: `Armure ${r.resistance}` }].filter(Boolean)
-    }));
+    const rows = await allAsync(`
+      SELECT e.*, te.nom AS type_nom
+      FROM equipement e
+      LEFT JOIN type_equipement te ON te.id = e.id_type_equipement
+      ORDER BY e.id
+    `);
+
+    return rows.map((equipement) => {
+      const meta = [];
+
+      if (equipement.effets) {
+        meta.push({
+          texte: equipement.effets,
+          classe: 'badge-yellow'
+        });
+      }
+      if (equipement.resistance) {
+        meta.push({ texte: `Armure ${equipement.resistance}` });
+      }
+
+      return {
+        id: equipement.id,
+        nom: equipement.nom,
+        description: equipement.description || '',
+        badge: equipement.type_nom,
+        url: `/fiche/equipement/${equipement.id}`,
+        meta
+      };
+    });
   }
 
   if (slug === 'pack') {
     const rows = await allAsync('SELECT * FROM pack ORDER BY id');
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description || '', url: `/fiche/pack/${r.id}`,
-      badge: r.prix === 0 ? 'Gratuit' : `${r.prix} SC`,
-      meta: [{ texte: r.type_pack, classe: 'badge-yellow' }, r.date_sortie && { texte: r.date_sortie }].filter(Boolean)
-    }));
+
+    return rows.map((pack) => {
+      const meta = [{ texte: pack.type_pack, classe: 'badge-yellow' }];
+
+      if (pack.date_sortie) {
+        meta.push({ texte: pack.date_sortie });
+      }
+
+      return {
+        id: pack.id,
+        nom: pack.nom,
+        description: pack.description || '',
+        url: `/fiche/pack/${pack.id}`,
+        badge: pack.prix === 0 ? 'Gratuit' : `${pack.prix} SC`,
+        meta
+      };
+    });
   }
 
   if (slug === 'ennemi') {
-    const sql = `SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom FROM ennemi en JOIN faction f ON f.id = en.id_faction LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi ${cfg.faction ? 'WHERE LOWER(f.nom) = LOWER(?)' : ''} ORDER BY en.id`;
-    const rows = await allAsync(sql, cfg.faction ? [cfg.faction] : []);
-    return rows.map((r) => ({
-      id: r.id, nom: r.nom, description: r.description || '', badge: r.faction_nom, url: `/fiche/ennemi/${r.id}`,
-      meta: [r.type_nom && { texte: r.type_nom }, r.blindage && { texte: `Blindage : ${r.blindage}`, classe: 'badge-yellow' }, r.pv && { texte: `${r.pv} PV` }].filter(Boolean)
-    }));
+    let sql = `
+      SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom
+      FROM ennemi en
+      JOIN faction f ON f.id = en.id_faction
+      LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi
+    `;
+    const params = [];
+
+    if (cfg.faction) {
+      sql += ' WHERE LOWER(f.nom) = LOWER(?)';
+      params.push(cfg.faction);
+    }
+
+    sql += ' ORDER BY en.id';
+    const rows = await allAsync(sql, params);
+
+    return rows.map((ennemi) => {
+      const meta = [];
+
+      if (ennemi.type_nom) {
+        meta.push({ texte: ennemi.type_nom });
+      }
+      if (ennemi.blindage) {
+        meta.push({
+          texte: `Blindage : ${ennemi.blindage}`,
+          classe: 'badge-yellow'
+        });
+      }
+      if (ennemi.pv) {
+        meta.push({ texte: `${ennemi.pv} PV` });
+      }
+
+      return {
+        id: ennemi.id,
+        nom: ennemi.nom,
+        description: ennemi.description || '',
+        badge: ennemi.faction_nom,
+        url: `/fiche/ennemi/${ennemi.id}`,
+        meta
+      };
+    });
   }
 
   return [];
@@ -440,7 +579,9 @@ async function getNomsDestroyer() {
 }
 
 // 6. ADMINISTRATION CRUD (/admin/bd)
-const f = (name, label, type = 'text', extra = {}) => ({ name, label, type, ...extra });
+function f(name, label, type = 'text', extra = {}) {
+  return { name, label, type, ...extra };
+}
 
 async function getTablesAdminConfig() {
   const typesArme = await allAsync('SELECT id, nom FROM type_arme ORDER BY id');
@@ -448,38 +589,146 @@ async function getTablesAdminConfig() {
   const typesEquip = await allAsync('SELECT id, nom FROM type_equipement ORDER BY id');
   const factions = await allAsync('SELECT id, nom FROM faction ORDER BY id');
   const typesEnnemi = await allAsync('SELECT id, nom FROM type_ennemi ORDER BY id');
-  const opts = (list) => list.map((r) => ({ value: r.id, label: `${r.id} — ${r.nom}` }));
+  const opts = (list) =>
+    list.map((row) => ({
+      value: row.id,
+      label: `${row.id} — ${row.nom}`
+    }));
 
   return {
     arme: {
       label: 'Armes',
-      columns: [f('nom', 'Nom'), f('degats', 'Dégâts'), f('penetration_blindage', 'Pén.')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('id_type_arme', 'Type d’arme', 'select', { options: opts(typesArme), required: true }), f('degats', 'Dégâts', 'number'), f('penetration_blindage', 'Pénétration', 'number'), f('cadence_tir', 'Cadence', 'number'), f('capacite_chargeur', 'Chargeur', 'number'), f('modes_tir', 'Modes de tir'), f('condition_obtention', 'Obtention'), f('image', 'Image'), f('description', 'Description', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('degats', 'Dégâts'),
+        f('penetration_blindage', 'Pén.')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('id_type_arme', 'Type d’arme', 'select', {
+          options: opts(typesArme),
+          required: true
+        }),
+        f('degats', 'Dégâts', 'number'),
+        f('penetration_blindage', 'Pénétration', 'number'),
+        f('cadence_tir', 'Cadence', 'number'),
+        f('capacite_chargeur', 'Chargeur', 'number'),
+        f('modes_tir', 'Modes de tir'),
+        f('condition_obtention', 'Obtention'),
+        f('image', 'Image'),
+        f('description', 'Description', 'textarea')
+      ]
     },
     stratageme: {
       label: 'Stratagèmes',
-      columns: [f('nom', 'Nom'), f('combinaison', 'Combinaison'), f('temps_recharge', 'Recharge (s)')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('id_type_stratageme', 'Type', 'select', { options: opts(typesStrat), required: true }), f('combinaison', 'Combinaison', 'text', { required: true, placeholder: 'Haut, Droite, Bas' }), f('temps_appel', 'Appel (s)', 'number'), f('temps_recharge', 'Recharge (s)', 'number'), f('cout_requisition', 'Coût R', 'number'), f('condition_obtention', 'Obtention'), f('icone', 'Icône'), f('description', 'Description', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('combinaison', 'Combinaison'),
+        f('temps_recharge', 'Recharge (s)')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('id_type_stratageme', 'Type', 'select', {
+          options: opts(typesStrat),
+          required: true
+        }),
+        f('combinaison', 'Combinaison', 'text', {
+          required: true,
+          placeholder: 'Haut, Droite, Bas'
+        }),
+        f('temps_appel', 'Appel (s)', 'number'),
+        f('temps_recharge', 'Recharge (s)', 'number'),
+        f('cout_requisition', 'Coût R', 'number'),
+        f('condition_obtention', 'Obtention'),
+        f('icone', 'Icône'),
+        f('description', 'Description', 'textarea')
+      ]
     },
     equipement: {
       label: 'Équipements',
-      columns: [f('nom', 'Nom'), f('resistance', 'Armure'), f('effets', 'Passif')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('id_type_equipement', 'Type', 'select', { options: opts(typesEquip), required: true }), f('resistance', 'Armure', 'number'), f('vitesse', 'Vitesse', 'number'), f('regen_endurance', 'Endurance', 'number'), f('effets', 'Passif'), f('condition_obtention', 'Obtention'), f('image', 'Image'), f('description', 'Description', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('resistance', 'Armure'),
+        f('effets', 'Passif')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('id_type_equipement', 'Type', 'select', {
+          options: opts(typesEquip),
+          required: true
+        }),
+        f('resistance', 'Armure', 'number'),
+        f('vitesse', 'Vitesse', 'number'),
+        f('regen_endurance', 'Endurance', 'number'),
+        f('effets', 'Passif'),
+        f('condition_obtention', 'Obtention'),
+        f('image', 'Image'),
+        f('description', 'Description', 'textarea')
+      ]
     },
     amelioration: {
       label: 'Améliorations',
-      columns: [f('nom', 'Nom'), f('branche', 'Branche'), f('niveau_tier', 'Tier'), f('cout_requisition', 'Coût R')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('branche', 'Branche'), f('niveau_tier', 'Tier', 'number', { required: true }), f('cout_requisition', 'Coût R', 'number', { required: true }), f('image', 'Image'), f('description_effet', 'Effet', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('branche', 'Branche'),
+        f('niveau_tier', 'Tier'),
+        f('cout_requisition', 'Coût R')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('branche', 'Branche'),
+        f('niveau_tier', 'Tier', 'number', { required: true }),
+        f('cout_requisition', 'Coût R', 'number', { required: true }),
+        f('image', 'Image'),
+        f('description_effet', 'Effet', 'textarea')
+      ]
     },
     pack: {
       label: 'Packs',
-      columns: [f('nom', 'Nom'), f('type_pack', 'Type'), f('prix', 'Prix (SC)')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('type_pack', 'Type', 'select', { options: ['Standard', 'Premium'], required: true }), f('prix', 'Prix (SC)', 'number', { required: true }), f('date_sortie', 'Date de sortie', 'text', { placeholder: '2024-02-08' }), f('image', 'Image'), f('description', 'Description', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('type_pack', 'Type'),
+        f('prix', 'Prix (SC)')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('type_pack', 'Type', 'select', {
+          options: ['Standard', 'Premium'],
+          required: true
+        }),
+        f('prix', 'Prix (SC)', 'number', { required: true }),
+        f('date_sortie', 'Date de sortie', 'text', {
+          placeholder: '2024-02-08'
+        }),
+        f('image', 'Image'),
+        f('description', 'Description', 'textarea')
+      ]
     },
     ennemi: {
       label: 'Ennemis',
-      columns: [f('nom', 'Nom'), f('blindage', 'Blindage'), f('pv', 'PV')],
-      fields: [f('nom', 'Nom', 'text', { required: true }), f('id_faction', 'Faction', 'select', { options: opts(factions), required: true }), f('id_type_ennemi', 'Type', 'select', { options: opts(typesEnnemi), required: true }), f('blindage', 'Blindage', 'text', { placeholder: 'Lourd (4)' }), f('pv', 'PV', 'number'), f('degats', 'Dégâts', 'number'), f('points_faibles', 'Points faibles'), f('capacites_speciales', 'Capacités'), f('image', 'Image'), f('description', 'Description', 'textarea')]
+      columns: [
+        f('nom', 'Nom'),
+        f('blindage', 'Blindage'),
+        f('pv', 'PV')
+      ],
+      fields: [
+        f('nom', 'Nom', 'text', { required: true }),
+        f('id_faction', 'Faction', 'select', {
+          options: opts(factions),
+          required: true
+        }),
+        f('id_type_ennemi', 'Type', 'select', {
+          options: opts(typesEnnemi),
+          required: true
+        }),
+        f('blindage', 'Blindage', 'text', { placeholder: 'Lourd (4)' }),
+        f('pv', 'PV', 'number'),
+        f('degats', 'Dégâts', 'number'),
+        f('points_faibles', 'Points faibles'),
+        f('capacites_speciales', 'Capacités'),
+        f('image', 'Image'),
+        f('description', 'Description', 'textarea')
+      ]
     }
   };
 }
