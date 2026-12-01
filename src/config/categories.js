@@ -1,12 +1,12 @@
-const factionCfg = (label, slug) => ({ table: 'ennemi', label, faction: label, ficheSlug: 'ennemi', menuSlug: slug });
+const factionCfg = (label, slug) => ({ label, faction: label, ficheSlug: 'ennemi', menuSlug: slug });
 
 const CATEGORIES = {
-  pack: { table: 'pack', label: 'Packs' },
-  stratageme: { table: 'stratageme', label: 'Stratagèmes' },
-  arme: { table: 'arme', label: 'Armes' },
-  equipement: { table: 'equipement', label: 'Équipements' },
-  amelioration: { table: 'amelioration', label: 'Améliorations' },
-  ennemi: { table: 'ennemi', label: 'Tous les ennemis', ficheSlug: 'ennemi' },
+  pack: { label: 'Packs' },
+  stratageme: { label: 'Stratagèmes' },
+  arme: { label: 'Armes' },
+  equipement: { label: 'Équipements' },
+  amelioration: { label: 'Améliorations' },
+  ennemi: { label: 'Tous les ennemis', ficheSlug: 'ennemi' },
   terminides: factionCfg('Terminides', 'terminides'),
   automatons: factionCfg('Automatons', 'automatons'),
   illuministes: factionCfg('Illuministes', 'illuministes'),

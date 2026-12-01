@@ -4,13 +4,44 @@ const sqlite3 = require('sqlite3').verbose();
 const db = new sqlite3.Database(path.join(__dirname, '..', '..', 'db', 'wiki_helldivers2.db'));
 db.run('PRAGMA foreign_keys = ON;');
 
-const allAsync = (sql, params = []) =>
-  new Promise((res, rej) => db.all(sql, params, (err, rows) => (err ? rej(err) : res(rows))));
+// sqlite3 utilise des callbacks ; ces fonctions permettent d'utiliser await.
+function allAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.all(sql, params, (error, rows) => {
+      if (error) {
+        reject(error);
+        return;
+      }
 
-const getAsync = (sql, params = []) =>
-  new Promise((res, rej) => db.get(sql, params, (err, row) => (err ? rej(err) : res(row))));
+      resolve(rows);
+    });
+  });
+}
 
-const runAsync = (sql, params = []) =>
-  new Promise((res, rej) => db.run(sql, params, function (err) { err ? rej(err) : res(this); }));
+function getAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.get(sql, params, (error, row) => {
+      if (error) {
+        reject(error);
+        return;
+      }
 
-module.exports = { db, allAsync, getAsync, runAsync };
+      resolve(row);
+    });
+  });
+}
+
+function runAsync(sql, params = []) {
+  return new Promise((resolve, reject) => {
+    db.run(sql, params, function (error) {
+      if (error) {
+        reject(error);
+        return;
+      }
+
+      resolve();
+    });
+  });
+}
+
+module.exports = { allAsync, getAsync, runAsync };
