@@ -20,4 +20,5 @@ app.use('/', wikiRoutes);
 app.use(notFoundHandler);
 app.use(serverErrorHandler);
 
+// Exportation de l'application pour le serveur
 module.exports = app;
