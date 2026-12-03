@@ -1,4 +1,4 @@
-const { CATEGORIES, obtenirCategoriesMenu } = require('../config/categories');
+const { CATEGORIES, getMenuCategories } = require('../config/categories');
 const modeleWiki = require('../models/wikiModel');
 
 // Les paramètres de requête peuvent être des tableaux (paramètres répétés) :
@@ -15,7 +15,7 @@ async function afficherAccueil (requete, reponse, suivant)
     {
         const donneesAccueil = await modeleWiki.obtenirDonneesAccueil();
         reponse.render('accueil', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             activeSlug: null,
             message: requete.query.msg || null,
             ...donneesAccueil
@@ -75,7 +75,7 @@ async function afficherListe (requete, reponse, suivant)
         const items = await modeleWiki.obtenirListeParCategorie(slugFiche, configCategorie);
 
         reponse.render('liste', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             activeSlug: configCategorie.menuSlug || slugCategorie,
             titre: configCategorie.label,
             tableSlug: slugFiche,
@@ -111,7 +111,7 @@ async function afficherFiche (requete, reponse, suivant)
         }
 
         reponse.render('fiche-produit', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             tableSlug: slugFiche,
             ...donneesFiche
         });
@@ -139,7 +139,7 @@ async function afficherRecherche (requete, reponse, suivant)
         const donneesRecherche = await modeleWiki.rechercherElements(filtres);
 
         reponse.render('recherche', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             filtres: filtres,
             ...donneesRecherche
         });
@@ -157,7 +157,7 @@ async function afficherDestroyer (requete, reponse, suivant)
     {
         const nomsDestroyer = await modeleWiki.obtenirNomsDestroyer();
         reponse.render('destroyer', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             ...nomsDestroyer
         });
     }
@@ -177,7 +177,7 @@ async function afficherAdminBd (requete, reponse, suivant)
         const donneesAdmin = await modeleWiki.obtenirDonneesAdmin(requete.query.table, idEditionValide);
 
         reponse.render('admin-db', {
-            menu: obtenirCategoriesMenu(),
+            menu: getMenuCategories(),
             message: requete.query.msg || null,
             messageType: requete.query.type || 'success',
             ...donneesAdmin

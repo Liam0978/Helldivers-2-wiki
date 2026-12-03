@@ -1,11 +1,14 @@
 const {
-    executerLecturePlusieurs,
-    executerLectureUnique,
-    executerModification
+    allAsync,
+    getAsync,
+    runAsync
 } = require('../db/database');
-const { CATEGORIES, formaterCheminImage } = require('../config/categories');
 
-// Configuration en memoire de l'element mis en avant sur la page d'accueil
+const { 
+    CATEGORIES, formatImagePath 
+} = require('../config/categories');
+
+// Sélection en mémoire des éléments mis en avant sur la page d'accueil
 let elementsMisEnAvant = [];
 
 // Configuration des tables accessibles dans l'interface d'administration
@@ -138,731 +141,431 @@ const CONFIG_TABLES_ADMIN = {
 };
 
 // Filtre un tableau de statistiques pour retirer celles qui sont vides
-function filtrerStatistiquesValides (listeStats)
-{
-    const resultat = [];
-    for (let i = 0; i < listeStats.length; i++)
-    {
-        const stat = listeStats[i];
-        if (stat.valeur !== null && stat.valeur !== undefined && stat.valeur !== '')
-        {
-            resultat.push(stat);
-        }
-    }
-    return resultat;
+function filtrerStatistiquesValides (listeStats) {
+    return listeStats.filter((stat) => stat.valeur !== null && stat.valeur !== undefined && stat.valeur !== '');
 }
-
-// Recupere les obligations de guerre (packs) liees a un element via une table N-N
-async function obtenirLiensPacks (nomTableLiaison, colonneIdElement, idElement, prefixeLabel = 'Obligation de guerre : ')
-{
-    const lignes = await executerLecturePlusieurs(
+// Récupère les obligations de guerre (packs) liées à un élément via une table N-N
+async function obtenirLiensPacks (nomTableLiaison, colonneIdElement, idElement) {
+    const lignes = await allAsync(
         `SELECT p.id, p.nom, l.medailles FROM pack p
-         INNER JOIN ${nomTableLiaison} l ON l.id_pack = p.id WHERE l.${colonneIdElement} = ?`,
+         INNER JOIN ${nomTableLiaison} l ON l.id_pack = p.id
+         WHERE l.${colonneIdElement} = ?`,
         [idElement]
     );
-
-    const liens = [];
-    for (let i = 0; i < lignes.length; i++)
-    {
-        const pack = lignes[i];
-        liens.push({
-            label: `${prefixeLabel}${pack.nom} (${pack.medailles} médailles)`,
+    return lignes.map(function (pack) {
+        return {
+            label: `Obligation de guerre : ${pack.nom} (${pack.medailles} médailles)`,
             url: `/fiche/pack/${pack.id}`
-        });
-    }
-    return liens;
+        };
+    });
+}
+// Construit un élément normalisé pour les vues liste et recherche
+function creerItemListe (categorieSlug, categorieLabel, ligne, description, badge, meta) {
+    return {
+        id: ligne.id,
+        categorieSlug: categorieSlug,
+        categorieLabel: categorieLabel,
+        nom: ligne.nom,
+        description: description || '',
+        badge: badge,
+        url: `/fiche/${categorieSlug}/${ligne.id}`,
+        meta: meta,
+        badges: meta
+    };
+}
+// Construit l'objet de retour normalisé d'une fiche détaillée
+function creerResultatFiche (categorie, ligne, stats, options = {}) {
+    const activeSlug = options.activeSlug || categorie;
+    const statsFinales = options.filtrer === false ? stats : filtrerStatistiquesValides(stats);
+    return {
+        retourListeUrl: `/liste/${activeSlug}`,
+        activeSlug: activeSlug,
+        elementsLies: options.elementsLies || [],
+        fiche: {
+            id: ligne.id,
+            nom: ligne.nom,
+            description: options.description || 'Aucune description disponible.',
+            image: formatImagePath(options.image),
+            stats: statsFinales
+        }
+    };
 }
 
-
-// Ajoute un element a la selection des elements mis en avant
-function definirElementMisEnAvant(categorieSlug, idElement)
-{
-    const existeDeja = elementsMisEnAvant.some(element =>
-        element.categorie === categorieSlug && element.id === idElement
-    );
-
-    if (!existeDeja)
-    {
+// Ajoute un élément à la sélection des éléments mis en avant
+function definirElementMisEnAvant (categorieSlug, idElement) {
+    const existeDeja = elementsMisEnAvant.some((element) => element.categorie === categorieSlug && element.id === idElement);
+    if (!existeDeja) {
         elementsMisEnAvant.push({
             categorie: categorieSlug,
             id: idElement
         });
     }
 }
-
-// Recupere les informations completes d'un element
-async function obtenirElementMisEnAvant(categorieSlug, idElement)
-{
+// Récupère les informations complètes d'un élément mis en avant
+async function obtenirElementMisEnAvant (categorieSlug, idElement) {
     const configCategorie = CATEGORIES[categorieSlug];
-
-    if (!configCategorie)
-    {
+    if (!configCategorie) {
         return null;
     }
-
-    const ligne = await executerLectureUnique(
+    const ligne = await getAsync(
         `SELECT * FROM ${configCategorie.table} WHERE id = ?`,
         [idElement]
     );
-
-    if (!ligne)
-    {
+    if (!ligne) {
         return null;
     }
-
     return {
         id: ligne.id,
         categorieSlug: categorieSlug,
         categorieLabel: configCategorie.label,
         nom: ligne.nom,
         description: ligne.description || ligne.description_effet || 'Aucune description disponible.',
-        image: formaterCheminImage(ligne.image || ligne.icone || null),
+        image: formatImagePath(ligne.image || ligne.icone || null),
         url: `/fiche/${categorieSlug}/${ligne.id}`
     };
 }
-
-// Recupere tous les elements mis en avant
-async function obtenirElementsMisEnAvant()
-{
-    if (elementsMisEnAvant.length === 0)
-    {
-        const dernierPack = await executerLectureUnique(
+// Récupère tous les éléments mis en avant
+async function obtenirElementsMisEnAvant () {
+    if (elementsMisEnAvant.length === 0) {
+        const dernierPack = await getAsync(
             'SELECT id FROM pack ORDER BY id DESC LIMIT 1'
         );
-
-        if (!dernierPack)
-        {
+        if (!dernierPack) {
             return [];
         }
-
-        return [await obtenirElementMisEnAvant('pack', dernierPack.id)];
+        const elementDefaut = await obtenirElementMisEnAvant('pack', dernierPack.id);
+        return elementDefaut ? [elementDefaut] : [];
     }
-
     const elements = await Promise.all(
-        elementsMisEnAvant.map(element =>
-            obtenirElementMisEnAvant(element.categorie, element.id)
-        )
+        elementsMisEnAvant.map((element) => obtenirElementMisEnAvant(element.categorie, element.id))
     );
-
     return elements.filter(Boolean);
 }
-
-// Recupere l'element mis en avant et les compteurs globaux pour la page d'accueil
-async function obtenirDonneesAccueil ()
-{
-    const [
-        elementsMisEnAvant,
-        totalArmes,
-        totalStratagemes,
-        totalEquipements,
-        totalAmeliorations,
-        totalPacks,
-        totalEnnemis
-    ] = await Promise.all([
+// Récupère les éléments mis en avant et les compteurs globaux pour la page d'accueil
+async function obtenirDonneesAccueil () {
+    const tables = ['arme', 'stratageme', 'equipement', 'amelioration', 'pack', 'ennemi'];
+    const [misEnAvant, ...totaux] = await Promise.all([
         obtenirElementsMisEnAvant(),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM arme'),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM stratageme'),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM equipement'),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM amelioration'),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM pack'),
-        executerLectureUnique('SELECT COUNT(*) AS total FROM ennemi')
+        ...tables.map(function (table) {
+            return getAsync(`SELECT COUNT(*) AS total FROM ${table}`);
+        })
     ]);
-
     return {
-        elementsMisEnAvant: elementsMisEnAvant,
+        elementsMisEnAvant: misEnAvant,
         statsGlobales: {
-            armes: totalArmes.total,
-            stratagemes: totalStratagemes.total,
-            equipements: totalEquipements.total,
-            ameliorations: totalAmeliorations.total,
-            packs: totalPacks.total,
-            ennemis: totalEnnemis.total
+            armes: totaux[0].total,
+            stratagemes: totaux[1].total,
+            equipements: totaux[2].total,
+            ameliorations: totaux[3].total,
+            packs: totaux[4].total,
+            ennemis: totaux[5].total
         }
     };
 }
-
-// Recupere et formate la liste des elements d'une categorie donnee
-async function obtenirListeParCategorie (slugCategorie, configCategorie = {})
-{
-    if (slugCategorie === 'arme')
-    {
-        const lignes = await executerLecturePlusieurs(
-            'SELECT a.*, ta.nom AS type_nom, ta.emplacement FROM arme a LEFT JOIN type_arme ta ON ta.id = a.id_type_arme ORDER BY a.id'
-        );
-
-        const resultat = [];
-        for (let i = 0; i < lignes.length; i++)
+// Récupère et formate la liste des éléments d'une catégorie donnée
+async function obtenirListeParCategorie (slugCategorie, configCategorie = {}) {
+    switch (slugCategorie) {
+        case 'arme':
         {
-            const ligne = lignes[i];
-            const meta = [];
-            if (ligne.emplacement)
-            {
-                meta.push({ texte: ligne.emplacement });
-            }
-            if (ligne.degats)
-            {
-                meta.push({ texte: `${ligne.degats} dégâts` });
-            }
-            if (ligne.penetration_blindage)
-            {
-                meta.push({ texte: `Pén. ${ligne.penetration_blindage}`, classe: 'badge-yellow' });
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'arme',
-                categorieLabel: 'Arme',
-                nom: ligne.nom,
-                description: ligne.description || '',
-                badge: ligne.type_nom,
-                url: `/fiche/arme/${ligne.id}`,
-                meta: meta,
-                badges: meta
+            const lignes = await allAsync(
+                'SELECT a.*, ta.nom AS type_nom, ta.emplacement FROM arme a LEFT JOIN type_arme ta ON ta.id = a.id_type_arme ORDER BY a.id'
+            );
+            return lignes.map(function (ligne) {
+                const meta = [
+                    ligne.emplacement && { texte: ligne.emplacement },
+                    ligne.degats && { texte: `${ligne.degats} dégâts` },
+                    ligne.penetration_blindage && { texte: `Pén. ${ligne.penetration_blindage}`, classe: 'badge-yellow' }
+                ].filter(Boolean);
+                return creerItemListe('arme', 'Arme', ligne, ligne.description, ligne.type_nom, meta);
             });
         }
-        return resultat;
-    }
-
-    if (slugCategorie === 'stratageme')
-    {
-        const lignes = await executerLecturePlusieurs(
-            'SELECT s.*, ts.nom AS type_nom FROM stratageme s LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme ORDER BY s.id'
-        );
-
-        const resultat = [];
-        for (let i = 0; i < lignes.length; i++)
+        case 'stratageme':
         {
-            const ligne = lignes[i];
-            const meta = [];
-            if (ligne.combinaison)
-            {
-                meta.push({ texte: ligne.combinaison, classe: 'badge-yellow' });
-            }
-            if (ligne.temps_recharge)
-            {
-                meta.push({ texte: `${ligne.temps_recharge}s` });
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'stratageme',
-                categorieLabel: 'Stratagème',
-                nom: ligne.nom,
-                description: ligne.description || '',
-                badge: ligne.type_nom,
-                url: `/fiche/stratageme/${ligne.id}`,
-                meta: meta,
-                badges: meta
+            const lignes = await allAsync(
+                'SELECT s.*, ts.nom AS type_nom FROM stratageme s LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme ORDER BY s.id'
+            );
+            return lignes.map(function (ligne) {
+                const meta = [
+                    ligne.combinaison && { texte: ligne.combinaison, classe: 'badge-yellow' },
+                    ligne.temps_recharge && { texte: `${ligne.temps_recharge}s` }
+                ].filter(Boolean);
+                return creerItemListe('stratageme', 'Stratagème', ligne, ligne.description, ligne.type_nom, meta);
             });
         }
-        return resultat;
-    }
-
-    if (slugCategorie === 'amelioration')
-    {
-        const [lignes, couts] = await Promise.all([
-            executerLecturePlusieurs('SELECT * FROM amelioration ORDER BY niveau_tier, id'),
-            executerLecturePlusieurs(
-                'SELECT c.id_amelioration, c.quantite, te.id AS id_type, te.nom FROM couter c INNER JOIN type_echantillon te ON te.id = c.id_type_echantillon ORDER BY te.id'
-            )
-        ]);
-
-        const classesBadges = { 1: 'badge-commun', 2: 'badge-rare', 3: 'badge-super' };
-        const resultat = [];
-
-        for (let i = 0; i < lignes.length; i++)
+        case 'amelioration':
         {
-            const ligne = lignes[i];
-            const meta = [];
-
-            for (let j = 0; j < couts.length; j++)
-            {
-                const cout = couts[j];
-                if (cout.id_amelioration === ligne.id)
-                {
-                    meta.push({
-                        texte: `${cout.quantite} ${cout.nom}`,
-                        classe: classesBadges[cout.id_type] || ''
+            const [lignes, couts] = await Promise.all([
+                allAsync('SELECT * FROM amelioration ORDER BY niveau_tier, id'),
+                allAsync(
+                    'SELECT c.id_amelioration, c.quantite, te.id AS id_type, te.nom FROM couter c INNER JOIN type_echantillon te ON te.id = c.id_type_echantillon ORDER BY te.id'
+                )
+            ]);
+            const classesBadges = { 1: 'badge-commun', 2: 'badge-rare', 3: 'badge-super' };
+            return lignes.map(function (ligne) {
+                const badge = ligne.branche
+                    ? `${ligne.branche} (Tier ${ligne.niveau_tier})`
+                    : `Tier ${ligne.niveau_tier}`;
+                const meta = couts
+                    .filter((cout) => cout.id_amelioration === ligne.id)
+                    .map(function (cout) {
+                        return {
+                            texte: `${cout.quantite} ${cout.nom}`,
+                            classe: classesBadges[cout.id_type] || ''
+                        };
                     });
-                }
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'amelioration',
-                categorieLabel: 'Amélioration',
-                nom: ligne.nom,
-                description: ligne.description_effet || '',
-                url: `/fiche/amelioration/${ligne.id}`,
-                badge: ligne.branche ? `${ligne.branche} (Tier ${ligne.niveau_tier})` : `Tier ${ligne.niveau_tier}`,
-                meta: meta,
-                badges: meta
+                return creerItemListe('amelioration', 'Amélioration', ligne, ligne.description_effet, badge, meta);
             });
         }
-        return resultat;
-    }
-
-    if (slugCategorie === 'equipement')
-    {
-        const lignes = await executerLecturePlusieurs(
-            'SELECT e.*, te.nom AS type_nom FROM equipement e LEFT JOIN type_equipement te ON te.id = e.id_type_equipement ORDER BY e.id'
-        );
-
-        const resultat = [];
-        for (let i = 0; i < lignes.length; i++)
+        case 'equipement':
         {
-            const ligne = lignes[i];
-            const meta = [];
-            if (ligne.effets)
-            {
-                meta.push({ texte: ligne.effets, classe: 'badge-yellow' });
-            }
-            if (ligne.resistance)
-            {
-                meta.push({ texte: `Armure ${ligne.resistance}` });
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'equipement',
-                categorieLabel: 'Équipement',
-                nom: ligne.nom,
-                description: ligne.description || '',
-                badge: ligne.type_nom,
-                url: `/fiche/equipement/${ligne.id}`,
-                meta: meta,
-                badges: meta
+            const lignes = await allAsync(
+                'SELECT e.*, te.nom AS type_nom FROM equipement e LEFT JOIN type_equipement te ON te.id = e.id_type_equipement ORDER BY e.id'
+            );
+            return lignes.map(function (ligne) {
+                const meta = [
+                    ligne.effets && { texte: ligne.effets, classe: 'badge-yellow' },
+                    ligne.resistance && { texte: `Armure ${ligne.resistance}` }
+                ].filter(Boolean);
+                return creerItemListe('equipement', 'Équipement', ligne, ligne.description, ligne.type_nom, meta);
             });
         }
-        return resultat;
-    }
-
-    if (slugCategorie === 'pack')
-    {
-        const lignes = await executerLecturePlusieurs('SELECT * FROM pack ORDER BY id');
-
-        const resultat = [];
-        for (let i = 0; i < lignes.length; i++)
+        case 'pack':
         {
-            const ligne = lignes[i];
-            const meta = [{ texte: ligne.type_pack, classe: 'badge-yellow' }];
-            if (ligne.date_sortie)
-            {
-                meta.push({ texte: ligne.date_sortie });
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'pack',
-                categorieLabel: 'Pack',
-                nom: ligne.nom,
-                description: ligne.description || '',
-                url: `/fiche/pack/${ligne.id}`,
-                badge: ligne.prix === 0 ? 'Gratuit' : `${ligne.prix} SC`,
-                meta: meta,
-                badges: meta
+            const lignes = await allAsync('SELECT * FROM pack ORDER BY id');
+            return lignes.map(function (ligne) {
+                const badge = ligne.prix === 0 ? 'Gratuit' : `${ligne.prix} SC`;
+                const meta = [
+                    { texte: ligne.type_pack, classe: 'badge-yellow' },
+                    ligne.date_sortie && { texte: ligne.date_sortie }
+                ].filter(Boolean);
+                return creerItemListe('pack', 'Pack', ligne, ligne.description, badge, meta);
             });
         }
-        return resultat;
-    }
-
-    if (slugCategorie === 'ennemi')
-    {
-        const clauseWhere = configCategorie.faction ? 'WHERE LOWER(f.nom) = LOWER(?)' : '';
-        const parametres = configCategorie.faction ? [configCategorie.faction] : [];
-
-        const lignes = await executerLecturePlusieurs(
-            `SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom FROM ennemi en
-             INNER JOIN faction f ON f.id = en.id_faction
-             LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi ${clauseWhere} ORDER BY en.id`,
-            parametres
-        );
-
-        const resultat = [];
-        for (let i = 0; i < lignes.length; i++)
+        case 'ennemi':
         {
-            const ligne = lignes[i];
-            const meta = [];
-            if (ligne.type_nom)
-            {
-                meta.push({ texte: ligne.type_nom });
-            }
-            if (ligne.blindage)
-            {
-                meta.push({ texte: `Blindage : ${ligne.blindage}`, classe: 'badge-yellow' });
-            }
-            if (ligne.pv)
-            {
-                meta.push({ texte: `${ligne.pv} PV` });
-            }
-
-            resultat.push({
-                id: ligne.id,
-                categorieSlug: 'ennemi',
-                categorieLabel: 'Ennemi',
-                nom: ligne.nom,
-                description: ligne.description || '',
-                badge: ligne.faction_nom,
-                url: `/fiche/ennemi/${ligne.id}`,
-                meta: meta,
-                badges: meta
+            const clauseWhere = configCategorie.faction ? 'WHERE LOWER(f.nom) = LOWER(?)' : '';
+            const parametres = configCategorie.faction ? [configCategorie.faction] : [];
+            const lignes = await allAsync(
+                `SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom FROM ennemi en
+                 INNER JOIN faction f ON f.id = en.id_faction
+                 LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi ${clauseWhere} ORDER BY en.id`,
+                parametres
+            );
+            return lignes.map(function (ligne) {
+                const meta = [
+                    ligne.type_nom && { texte: ligne.type_nom },
+                    ligne.blindage && { texte: `Blindage : ${ligne.blindage}`, classe: 'badge-yellow' },
+                    ligne.pv && { texte: `${ligne.pv} PV` }
+                ].filter(Boolean);
+                return creerItemListe('ennemi', 'Ennemi', ligne, ligne.description, ligne.faction_nom, meta);
             });
         }
-        return resultat;
+        default:
+        {
+            return [];
+        }
     }
-
-    return [];
 }
 
-// Recupere le detail complet d'un element pour sa page fiche
-async function obtenirFicheDetaillee (categorie, idElement)
-{
-    let retourListeUrl = `/liste/${categorie}`;
-    let activeSlug = categorie;
-
-    if (categorie === 'arme')
-    {
-        const ligne = await executerLectureUnique(
-            'SELECT a.*, ta.nom AS type_nom, ta.emplacement, ta.sous_categorie FROM arme a LEFT JOIN type_arme ta ON ta.id = a.id_type_arme WHERE a.id = ?',
-            [idElement]
-        );
-        if (!ligne)
+// Récupère le détail complet d'un élément pour sa page fiche
+async function obtenirFicheDetaillee (categorie, idElement) {
+    switch (categorie) {
+        case 'arme':
         {
-            return null;
-        }
-
-        const elementsLies = await obtenirLiensPacks('avoir_arme', 'id_arme', idElement);
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            elementsLies: elementsLies,
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.image),
-                stats: filtrerStatistiquesValides([
-                    { label: 'Type d’arme', valeur: ligne.type_nom },
-                    { label: 'Emplacement', valeur: ligne.emplacement },
-                    { label: 'Sous-catégorie', valeur: ligne.sous_categorie },
-                    { label: 'Dégâts / Durables', valeur: ligne.degats !== null ? `${ligne.degats} (${ligne.degats_durables ?? 0} durables)` : null },
-                    { label: 'Pénétration blindage', valeur: ligne.penetration_blindage },
-                    { label: 'Cadence de tir', valeur: ligne.cadence_tir ? `${ligne.cadence_tir} cps/min` : null },
-                    { label: 'Recul', valeur: ligne.recul },
-                    { label: 'Chargeur / Réserve', valeur: `${ligne.capacite_chargeur ?? 'Illimité'} × ${ligne.nb_chargeurs ?? 0}` },
-                    { label: 'Modes de tir', valeur: ligne.modes_tir },
-                    { label: 'Effets', valeur: ligne.effets },
-                    { label: 'Obtention', valeur: ligne.condition_obtention }
-                ])
+            const ligne = await getAsync(
+                'SELECT a.*, ta.nom AS type_nom, ta.emplacement, ta.sous_categorie FROM arme a LEFT JOIN type_arme ta ON ta.id = a.id_type_arme WHERE a.id = ?',
+                [idElement]
+            );
+            if (!ligne) {
+                return null;
             }
-        };
-    }
-
-    if (categorie === 'stratageme')
-    {
-        const ligne = await executerLectureUnique(
-            'SELECT s.*, ts.nom AS type_nom FROM stratageme s LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme WHERE s.id = ?',
-            [idElement]
-        );
-        if (!ligne)
-        {
-            return null;
+            const elementsLies = await obtenirLiensPacks('avoir_arme', 'id_arme', idElement);
+            return creerResultatFiche('arme', ligne, [
+                { label: 'Type d’arme', valeur: ligne.type_nom },
+                { label: 'Emplacement', valeur: ligne.emplacement },
+                { label: 'Sous-catégorie', valeur: ligne.sous_categorie },
+                { label: 'Dégâts / Durables', valeur: ligne.degats !== null ? `${ligne.degats} (${ligne.degats_durables ?? 0} durables)` : null },
+                { label: 'Pénétration blindage', valeur: ligne.penetration_blindage },
+                { label: 'Cadence de tir', valeur: ligne.cadence_tir ? `${ligne.cadence_tir} cps/min` : null },
+                { label: 'Recul', valeur: ligne.recul },
+                { label: 'Chargeur / Réserve', valeur: `${ligne.capacite_chargeur ?? 'Illimité'} × ${ligne.nb_chargeurs ?? 0}` },
+                { label: 'Modes de tir', valeur: ligne.modes_tir },
+                { label: 'Effets', valeur: ligne.effets },
+                { label: 'Obtention', valeur: ligne.condition_obtention }
+            ], {
+                description: ligne.description,
+                image: ligne.image,
+                elementsLies: elementsLies
+            });
         }
-
-        const elementsLies = await obtenirLiensPacks('avoir_stratageme', 'id_stratageme', idElement);
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            elementsLies: elementsLies,
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.icone),
-                stats: filtrerStatistiquesValides([
-                    { label: 'Catégorie', valeur: ligne.type_nom },
-                    { label: 'Combinaison', valeur: ligne.combinaison, isCode: true },
-                    { label: 'Temps d’appel', valeur: ligne.temps_appel ? `${ligne.temps_appel} s` : null },
-                    { label: 'Temps de recharge', valeur: ligne.temps_recharge ? `${ligne.temps_recharge} s` : null },
-                    { label: 'Utilisations', valeur: ligne.nb_utilisations ?? 'Illimité' },
-                    { label: 'Coût réquisition', valeur: ligne.cout_requisition !== null ? `${ligne.cout_requisition} R` : null },
-                    { label: 'Niveau requis', valeur: ligne.niveau_deblocage },
-                    { label: 'Obtention', valeur: ligne.condition_obtention }
-                ])
+        case 'stratageme':
+        {
+            const ligne = await getAsync(
+                'SELECT s.*, ts.nom AS type_nom FROM stratageme s LEFT JOIN type_stratageme ts ON ts.id = s.id_type_stratageme WHERE s.id = ?',
+                [idElement]
+            );
+            if (!ligne) {
+                return null;
             }
-        };
-    }
-
-    if (categorie === 'equipement')
-    {
-        const ligne = await executerLectureUnique(
-            'SELECT e.*, te.nom AS type_nom FROM equipement e LEFT JOIN type_equipement te ON te.id = e.id_type_equipement WHERE e.id = ?',
-            [idElement]
-        );
-        if (!ligne)
-        {
-            return null;
+            const elementsLies = await obtenirLiensPacks('avoir_stratageme', 'id_stratageme', idElement);
+            return creerResultatFiche('stratageme', ligne, [
+                { label: 'Catégorie', valeur: ligne.type_nom },
+                { label: 'Combinaison', valeur: ligne.combinaison, isCode: true },
+                { label: 'Temps d’appel', valeur: ligne.temps_appel ? `${ligne.temps_appel} s` : null },
+                { label: 'Temps de recharge', valeur: ligne.temps_recharge ? `${ligne.temps_recharge} s` : null },
+                { label: 'Utilisations', valeur: ligne.nb_utilisations ?? 'Illimité' },
+                { label: 'Coût réquisition', valeur: ligne.cout_requisition !== null ? `${ligne.cout_requisition} R` : null },
+                { label: 'Niveau requis', valeur: ligne.niveau_deblocage },
+                { label: 'Obtention', valeur: ligne.condition_obtention }
+            ], {
+                description: ligne.description,
+                image: ligne.icone,
+                elementsLies: elementsLies
+            });
         }
-
-        const elementsLies = await obtenirLiensPacks('avoir_equipement', 'id_equipement', idElement);
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            elementsLies: elementsLies,
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.image),
-                stats: filtrerStatistiquesValides([
-                    { label: 'Type d’équipement', valeur: ligne.type_nom },
-                    { label: 'Indice d’armure', valeur: ligne.resistance },
-                    { label: 'Vitesse', valeur: ligne.vitesse },
-                    { label: 'Régén. endurance', valeur: ligne.regen_endurance },
-                    { label: 'Passif', valeur: ligne.effets },
-                    { label: 'Prix Super-Boutique', valeur: ligne.prix_supercredit ? `${ligne.prix_supercredit} SC` : null },
-                    { label: 'Obtention', valeur: ligne.condition_obtention }
-                ])
+        case 'equipement':
+        {
+            const ligne = await getAsync(
+                'SELECT e.*, te.nom AS type_nom FROM equipement e LEFT JOIN type_equipement te ON te.id = e.id_type_equipement WHERE e.id = ?',
+                [idElement]
+            );
+            if (!ligne) {
+                return null;
             }
-        };
-    }
-
-    if (categorie === 'amelioration')
-    {
-        const ligne = await executerLectureUnique('SELECT * FROM amelioration WHERE id = ?', [idElement]);
-        if (!ligne)
-        {
-            return null;
+            const elementsLies = await obtenirLiensPacks('avoir_equipement', 'id_equipement', idElement);
+            return creerResultatFiche('equipement', ligne, [
+                { label: 'Type d’équipement', valeur: ligne.type_nom },
+                { label: 'Indice d’armure', valeur: ligne.resistance },
+                { label: 'Vitesse', valeur: ligne.vitesse },
+                { label: 'Régén. endurance', valeur: ligne.regen_endurance },
+                { label: 'Passif', valeur: ligne.effets },
+                { label: 'Prix Super-Boutique', valeur: ligne.prix_supercredit ? `${ligne.prix_supercredit} SC` : null },
+                { label: 'Obtention', valeur: ligne.condition_obtention }
+            ], {
+                description: ligne.description,
+                image: ligne.image,
+                elementsLies: elementsLies
+            });
         }
-
-        const couts = await executerLecturePlusieurs(
-            'SELECT c.quantite, te.nom FROM couter c INNER JOIN type_echantillon te ON te.id = c.id_type_echantillon WHERE c.id_amelioration = ? ORDER BY te.id',
-            [idElement]
-        );
-
-        const stats = [
-            { label: 'Module / Branche', valeur: ligne.branche },
-            { label: 'Niveau (Tier)', valeur: `Tier ${ligne.niveau_tier}` },
-            { label: 'Coût réquisition', valeur: `${ligne.cout_requisition} R` }
-        ];
-
-        for (let i = 0; i < couts.length; i++)
+        case 'amelioration':
         {
-            stats.push({ label: couts[i].nom, valeur: `${couts[i].quantite}` });
-        }
-
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            elementsLies: [],
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description_effet || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.image),
-                stats: stats
+            const ligne = await getAsync('SELECT * FROM amelioration WHERE id = ?', [idElement]);
+            if (!ligne) {
+                return null;
             }
-        };
-    }
-
-    if (categorie === 'ennemi')
-    {
-        const ligne = await executerLectureUnique(
-            'SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom FROM ennemi en INNER JOIN faction f ON f.id = en.id_faction LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi WHERE en.id = ?',
-            [idElement]
-        );
-        if (!ligne)
-        {
-            return null;
+            const couts = await allAsync(
+                'SELECT c.quantite, te.nom FROM couter c INNER JOIN type_echantillon te ON te.id = c.id_type_echantillon WHERE c.id_amelioration = ? ORDER BY te.id',
+                [idElement]
+            );
+            const stats = [
+                { label: 'Module / Branche', valeur: ligne.branche },
+                { label: 'Niveau (Tier)', valeur: `Tier ${ligne.niveau_tier}` },
+                { label: 'Coût réquisition', valeur: `${ligne.cout_requisition} R` },
+                ...couts.map(function (cout) {
+                    return { label: cout.nom, valeur: `${cout.quantite}` };
+                })
+            ];
+            return creerResultatFiche('amelioration', ligne, stats, {
+                description: ligne.description_effet,
+                image: ligne.image,
+                filtrer: false
+            });
         }
-
-        if (ligne.faction_nom)
+        case 'ennemi':
         {
-            activeSlug = ligne.faction_nom.toLowerCase();
-            retourListeUrl = `/liste/${activeSlug}`;
-        }
-
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            elementsLies: [],
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.image),
-                stats: filtrerStatistiquesValides([
-                    { label: 'Faction', valeur: ligne.faction_nom },
-                    { label: 'Classe', valeur: ligne.type_nom },
-                    { label: 'Blindage', valeur: ligne.blindage },
-                    { label: 'Points de vie', valeur: ligne.pv ? `${ligne.pv} PV` : null },
-                    { label: 'Dégâts', valeur: ligne.degats },
-                    { label: 'Vitesse', valeur: ligne.vitesse ? `${ligne.vitesse} m/s` : null },
-                    { label: 'Points faibles', valeur: ligne.points_faibles },
-                    { label: 'Capacités spéciales', valeur: ligne.capacites_speciales }
-                ])
+            const ligne = await getAsync(
+                'SELECT en.*, f.nom AS faction_nom, te.nom AS type_nom FROM ennemi en INNER JOIN faction f ON f.id = en.id_faction LEFT JOIN type_ennemi te ON te.id = en.id_type_ennemi WHERE en.id = ?',
+                [idElement]
+            );
+            if (!ligne) {
+                return null;
             }
-        };
-    }
-
-    if (categorie === 'pack')
-    {
-        const ligne = await executerLectureUnique('SELECT * FROM pack WHERE id = ?', [idElement]);
-        if (!ligne)
+            const activeSlug = ligne.faction_nom ? ligne.faction_nom.toLowerCase() : 'ennemi';
+            return creerResultatFiche('ennemi', ligne, [
+                { label: 'Faction', valeur: ligne.faction_nom },
+                { label: 'Classe', valeur: ligne.type_nom },
+                { label: 'Blindage', valeur: ligne.blindage },
+                { label: 'Points de vie', valeur: ligne.pv ? `${ligne.pv} PV` : null },
+                { label: 'Dégâts', valeur: ligne.degats },
+                { label: 'Vitesse', valeur: ligne.vitesse ? `${ligne.vitesse} m/s` : null },
+                { label: 'Points faibles', valeur: ligne.points_faibles },
+                { label: 'Capacités spéciales', valeur: ligne.capacites_speciales }
+            ], {
+                description: ligne.description,
+                image: ligne.image,
+                activeSlug: activeSlug
+            });
+        }
+        case 'pack':
+        {
+            const ligne = await getAsync('SELECT * FROM pack WHERE id = ?', [idElement]);
+            if (!ligne) {
+                return null;
+            }
+            const [armes, equipements, stratagemes] = await Promise.all([
+                allAsync('SELECT a.id, a.nom, aa.medailles FROM arme a INNER JOIN avoir_arme aa ON aa.id_arme = a.id WHERE aa.id_pack = ?', [idElement]),
+                allAsync('SELECT e.id, e.nom, ae.medailles FROM equipement e INNER JOIN avoir_equipement ae ON ae.id_equipement = e.id WHERE ae.id_pack = ?', [idElement]),
+                allAsync('SELECT s.id, s.nom, ast.medailles FROM stratageme s INNER JOIN avoir_stratageme ast ON ast.id_stratageme = s.id WHERE ast.id_pack = ?', [idElement])
+            ]);
+            const elementsLies = [
+                ...armes.map(function (a) {
+                    return { label: `Arme : ${a.nom} (${a.medailles} médailles)`, url: `/fiche/arme/${a.id}` };
+                }),
+                ...equipements.map(function (e) {
+                    return { label: `Équipement : ${e.nom} (${e.medailles} médailles)`, url: `/fiche/equipement/${e.id}` };
+                }),
+                ...stratagemes.map(function (s) {
+                    return { label: `Stratagème : ${s.nom} (${s.medailles} médailles)`, url: `/fiche/stratageme/${s.id}` };
+                })
+            ];
+            return creerResultatFiche('pack', ligne, [
+                { label: 'Type de pack', valeur: ligne.type_pack },
+                { label: 'Coût', valeur: ligne.prix === 0 ? 'Gratuit' : `${ligne.prix} Super-Crédits` },
+                { label: 'Date de sortie', valeur: ligne.date_sortie }
+            ], {
+                description: ligne.description,
+                image: ligne.image,
+                elementsLies: elementsLies
+            });
+        }
+        default:
         {
             return null;
         }
-
-        const [armes, equipements, stratagemes] = await Promise.all([
-            executerLecturePlusieurs('SELECT a.id, a.nom, aa.medailles FROM arme a INNER JOIN avoir_arme aa ON aa.id_arme = a.id WHERE aa.id_pack = ?', [idElement]),
-            executerLecturePlusieurs('SELECT e.id, e.nom, ae.medailles FROM equipement e INNER JOIN avoir_equipement ae ON ae.id_equipement = e.id WHERE ae.id_pack = ?', [idElement]),
-            executerLecturePlusieurs('SELECT s.id, s.nom, ast.medailles FROM stratageme s INNER JOIN avoir_stratageme ast ON ast.id_stratageme = s.id WHERE ast.id_pack = ?', [idElement])
-        ]);
-
-        const elementsLies = [];
-        for (let i = 0; i < armes.length; i++)
-        {
-            elementsLies.push({ label: `Arme : ${armes[i].nom} (${armes[i].medailles} médailles)`, url: `/fiche/arme/${armes[i].id}` });
-        }
-        for (let i = 0; i < equipements.length; i++)
-        {
-            elementsLies.push({ label: `Équipement : ${equipements[i].nom} (${equipements[i].medailles} médailles)`, url: `/fiche/equipement/${equipements[i].id}` });
-        }
-        for (let i = 0; i < stratagemes.length; i++)
-        {
-            elementsLies.push({ label: `Stratagème : ${stratagemes[i].nom} (${stratagemes[i].medailles} médailles)`, url: `/fiche/stratageme/${stratagemes[i].id}` });
-        }
-
-        return {
-            retourListeUrl: retourListeUrl,
-            activeSlug: activeSlug,
-            fiche: {
-                id: ligne.id,
-                nom: ligne.nom,
-                description: ligne.description || 'Aucune description disponible.',
-                image: formaterCheminImage(ligne.image),
-                stats: filtrerStatistiquesValides([
-                    { label: 'Type de pack', valeur: ligne.type_pack },
-                    { label: 'Coût', valeur: ligne.prix === 0 ? 'Gratuit' : `${ligne.prix} Super-Crédits` },
-                    { label: 'Date de sortie', valeur: ligne.date_sortie }
-                ])
-            },
-            elementsLies: elementsLies
-        };
     }
-
-    return null;
 }
-
-// Recherche globale multi-criteres dans toutes les categories
-async function rechercherElements (filtres)
-{
-    const lignesTypes = await executerLecturePlusieurs('SELECT nom FROM type_stratageme ORDER BY id');
-    const categoriesStratageme = [];
-    for (let i = 0; i < lignesTypes.length; i++)
-    {
-        categoriesStratageme.push(lignesTypes[i].nom);
-    }
-
+// Recherche globale multi-critères dans toutes les catégories
+async function rechercherElements (filtres) {
     const toutesCategories = ['arme', 'stratageme', 'amelioration', 'equipement', 'pack', 'ennemi'];
-    let categoriesCibles = toutesCategories;
-
-    if (filtres.type !== 'all' && toutesCategories.includes(filtres.type))
-    {
-        categoriesCibles = [filtres.type];
-    }
-
-    const promessesListes = [];
-    for (let i = 0; i < categoriesCibles.length; i++)
-    {
-        promessesListes.push(obtenirListeParCategorie(categoriesCibles[i]));
-    }
-
-    const listes = await Promise.all(promessesListes);
+    const categoriesCibles = (filtres.type !== 'all' && toutesCategories.includes(filtres.type))
+        ? [filtres.type]
+        : toutesCategories;
+    const [lignesTypes, listes] = await Promise.all([
+        allAsync('SELECT nom FROM type_stratageme ORDER BY id'),
+        Promise.all(categoriesCibles.map((categorie) => obtenirListeParCategorie(categorie)))
+    ]);
     let resultats = listes.flat();
-
-    // Filtre par mot-cle dans le nom ou la description
-    if (filtres.q)
-    {
+        if (filtres.q) {
         const rechercheMinuscule = filtres.q.toLowerCase();
-        const filtrageMotCle = [];
-
-        for (let i = 0; i < resultats.length; i++)
-        {
-            const item = resultats[i];
-            const dansNom = item.nom.toLowerCase().includes(rechercheMinuscule);
-            const dansDescription = item.description.toLowerCase().includes(rechercheMinuscule);
-
-            if (dansNom || dansDescription)
-            {
-                filtrageMotCle.push(item);
-            }
-        }
-        resultats = filtrageMotCle;
+        resultats = resultats.filter(function (item) {
+            return item.nom.toLowerCase().includes(rechercheMinuscule)
+                || item.description.toLowerCase().includes(rechercheMinuscule);
+        });
     }
-
-    // Filtre par type d'echantillon requis sur les ameliorations
-    if (filtres.echantillon)
-    {
+    if (filtres.echantillon) {
         const correspondanceEchantillon = { communs: 'commun', rares: 'rare', super: 'super' };
         const motEchantillon = correspondanceEchantillon[filtres.echantillon] || filtres.echantillon;
-        const filtrageEchantillon = [];
-
-        for (let i = 0; i < resultats.length; i++)
-        {
-            const item = resultats[i];
-            if (item.url.startsWith('/fiche/amelioration/'))
-            {
-                let correspond = false;
-                for (let j = 0; j < item.meta.length; j++)
-                {
-                    if (item.meta[j].texte.toLowerCase().includes(motEchantillon))
-                    {
-                        correspond = true;
-                    }
-                }
-                if (correspond)
-                {
-                    filtrageEchantillon.push(item);
-                }
-            }
-        }
-        resultats = filtrageEchantillon;
+        resultats = resultats.filter(function (item) {
+            return item.url.startsWith('/fiche/amelioration/') && item.meta.some((meta) => meta.texte.toLowerCase().includes(motEchantillon));
+        });
     }
-
-    // Filtre par categorie de stratageme
-    if (filtres.cat_stratageme)
-    {
-        const filtrageStratageme = [];
-        for (let i = 0; i < resultats.length; i++)
-        {
-            const item = resultats[i];
-            if (item.url.startsWith('/fiche/stratageme/') && item.badge === filtres.cat_stratageme)
-            {
-                filtrageStratageme.push(item);
-            }
-        }
-        resultats = filtrageStratageme;
+    if (filtres.cat_stratageme) {
+        resultats = resultats.filter((item) => item.url.startsWith('/fiche/stratageme/') && item.badge === filtres.cat_stratageme);
     }
-
-    // Filtre par faction ennemie
-    if (filtres.faction)
-    {
-        const filtrageFaction = [];
-        for (let i = 0; i < resultats.length; i++)
-        {
-            const item = resultats[i];
-            if (item.url.startsWith('/fiche/ennemi/') && item.badge === filtres.faction)
-            {
-                filtrageFaction.push(item);
-            }
-        }
-        resultats = filtrageFaction;
+    if (filtres.faction) {
+        resultats = resultats.filter((item) => item.url.startsWith('/fiche/ennemi/') && item.badge === filtres.faction);
     }
-
-    // Filtre par niveau de penetration d'armure
-    if (filtres.penetration)
-    {
+    if (filtres.penetration) {
         const correspondancePenetration = {
             'Légère': ['Pén. 1', 'Pén. 2', 'Léger'],
             'Moyenne': ['Pén. 3', 'Moyen'],
@@ -870,195 +573,122 @@ async function rechercherElements (filtres)
             'Anti-char': ['Pén. 5', 'Pén. 6', 'Antichar']
         };
         const motsClesPenetration = correspondancePenetration[filtres.penetration] || [];
-        const filtragePenetration = [];
-
-        for (let i = 0; i < resultats.length; i++)
-        {
-            const item = resultats[i];
-            let correspond = false;
-
-            for (let j = 0; j < item.meta.length; j++)
-            {
-                for (let k = 0; k < motsClesPenetration.length; k++)
-                {
-                    if (item.meta[j].texte.includes(motsClesPenetration[k]))
-                    {
-                        correspond = true;
-                    }
-                }
-            }
-
-            if (correspond)
-            {
-                filtragePenetration.push(item);
-            }
-        }
-        resultats = filtragePenetration;
+        resultats = resultats.filter(function (item) {
+            return item.meta.some(function (meta) {
+                return motsClesPenetration.some((motCle) => meta.texte.includes(motCle));
+            });
+        });
     }
-
     return {
-        categoriesStratageme: categoriesStratageme,
+        categoriesStratageme: lignesTypes.map((type) => type.nom),
         resultats: resultats
     };
 }
-
-// Recupere les prefixes et suffixes officiels du Super Destroyer
-async function obtenirNomsDestroyer ()
-{
+// Récupère les préfixes et suffixes officiels du Super Destroyer
+async function obtenirNomsDestroyer () {
     const [lignesPrefixes, lignesSuffixes] = await Promise.all([
-        executerLecturePlusieurs('SELECT libelle FROM prefixe_navire ORDER BY id'),
-        executerLecturePlusieurs('SELECT libelle FROM suffixe_navire ORDER BY id')
+        allAsync('SELECT libelle FROM prefixe_navire ORDER BY id'),
+        allAsync('SELECT libelle FROM suffixe_navire ORDER BY id')
     ]);
-
-    const prefixes = [];
-    for (let i = 0; i < lignesPrefixes.length; i++)
-    {
-        prefixes.push(lignesPrefixes[i].libelle);
-    }
-
-    const suffixes = [];
-    for (let i = 0; i < lignesSuffixes.length; i++)
-    {
-        suffixes.push(lignesSuffixes[i].libelle);
-    }
-
     return {
-        prefixes: prefixes,
-        suffixes: suffixes
+        prefixes: lignesPrefixes.map((ligne) => ligne.libelle),
+        suffixes: lignesSuffixes.map((ligne) => ligne.libelle)
     };
 }
-
-// Recupere les donnees necessaires a la page d'administration de la base
-async function obtenirDonneesAdmin (nomTableDemande, idEdition)
-{
+// Récupère les données nécessaires à la page d'administration de la base
+async function obtenirDonneesAdmin (nomTableDemande, idEdition) {
     const activeTable = CONFIG_TABLES_ADMIN[nomTableDemande] ? nomTableDemande : 'arme';
-    const currentConfig = CONFIG_TABLES_ADMIN[activeTable];
-
-    const rows = await executerLecturePlusieurs(`SELECT * FROM ${activeTable} ORDER BY id DESC`);
-    let editItem = null;
-
-    if (idEdition)
-    {
-        editItem = await executerLectureUnique(`SELECT * FROM ${activeTable} WHERE id = ?`, [idEdition]);
-    }
-
+    const [rows, editItem] = await Promise.all([
+        allAsync(`SELECT * FROM ${activeTable} ORDER BY id DESC`),
+        idEdition
+            ? getAsync(`SELECT * FROM ${activeTable} WHERE id = ?`, [idEdition])
+            : null
+    ]);
     return {
         tablesConfig: CONFIG_TABLES_ADMIN,
         activeTable: activeTable,
-        currentConfig: currentConfig,
+        currentConfig: CONFIG_TABLES_ADMIN[activeTable],
         rows: rows,
         editItem: editItem,
-        elementMisEnAvant: configElementMisEnAvant
+        elementsMisEnAvant: elementsMisEnAvant,
+        elementMisEnAvant: elementsMisEnAvant[0] || null
     };
 }
-
-// Convertit et valide les champs reçus depuis le formulaire d'administration.
-function preparerValeursFormulaire (config, donneesFormulaire)
-{
+// Vérifie que la table cible et (optionnellement) l'identifiant sont valides
+function validerTableEtId (nomTable, idElement = null) {
+    const config = CONFIG_TABLES_ADMIN[nomTable];
+    if (!config) {
+        throw new Error('Table invalide.');
+    }
+    if (idElement !== null && (!Number.isInteger(idElement) || idElement <= 0)) {
+        throw new Error('Identifiant invalide.');
+    }
+    return config;
+}
+// Convertit et valide les champs reçus depuis le formulaire d'administration
+function preparerValeursFormulaire (config, donneesFormulaire) {
     const colonnes = [];
     const valeurs = [];
-
-    for (let i = 0; i < config.fields.length; i++)
-    {
-        const champ = config.fields[i];
+    for (const champ of config.fields) {
         const valeurBrute = donneesFormulaire[champ.name];
         const valeurVide = valeurBrute === undefined || valeurBrute === null || String(valeurBrute).trim() === '';
-
-        if (champ.required && valeurVide)
-        {
+        if (champ.required && valeurVide) {
             throw new Error(`Le champ « ${champ.label} » est obligatoire.`);
         }
-
         colonnes.push(champ.name);
-
-        if (valeurVide)
-        {
+        if (valeurVide) {
             valeurs.push(null);
         }
-        else if (champ.type === 'number')
-        {
+        else if (champ.type === 'number') {
             const valeurNumerique = Number(valeurBrute);
-            if (!Number.isFinite(valeurNumerique))
-            {
+            if (!Number.isFinite(valeurNumerique)) {
                 throw new Error(`Le champ « ${champ.label} » doit être un nombre valide.`);
             }
             valeurs.push(valeurNumerique);
         }
-        else
-        {
+        else {
             valeurs.push(String(valeurBrute));
         }
     }
-
     return { colonnes: colonnes, valeurs: valeurs };
 }
-
 // Ajoute un nouvel enregistrement dans la table choisie
-async function creerEnregistrement (nomTable, donneesFormulaire)
-{
-    const config = CONFIG_TABLES_ADMIN[nomTable];
-    if (!config)
-    {
-        throw new Error('Table invalide.');
-    }
-
+async function creerEnregistrement (nomTable, donneesFormulaire) {
+    const config = validerTableEtId(nomTable);
     const donnees = preparerValeursFormulaire(config, donneesFormulaire);
-    const marqueurs = donnees.colonnes.map(function () { return '?'; });
-
-    await executerModification(
+    const marqueurs = donnees.colonnes.map(() => '?');
+    await runAsync(
         `INSERT INTO ${nomTable} (${donnees.colonnes.join(', ')}) VALUES (${marqueurs.join(', ')})`,
         donnees.valeurs
     );
 }
-
 // Met à jour un enregistrement existant dans la table choisie
-async function modifierEnregistrement (nomTable, idElement, donneesFormulaire)
-{
-    const config = CONFIG_TABLES_ADMIN[nomTable];
-    if (!config)
-    {
-        throw new Error('Table invalide.');
-    }
-    if (!Number.isInteger(idElement) || idElement <= 0)
-    {
-        throw new Error('Identifiant invalide.');
-    }
-
+async function modifierEnregistrement (nomTable, idElement, donneesFormulaire) {
+    const config = validerTableEtId(nomTable, idElement);
     const donnees = preparerValeursFormulaire(config, donneesFormulaire);
-    const affectations = donnees.colonnes.map(function (colonne) { return `${colonne} = ?`; });
+    const affectations = donnees.colonnes.map(function (colonne) {
+        return `${colonne} = ?`;
+    });
     donnees.valeurs.push(idElement);
-
-    const resultat = await executerModification(
+    const resultat = await runAsync(
         `UPDATE ${nomTable} SET ${affectations.join(', ')} WHERE id = ?`,
         donnees.valeurs
     );
-
-    if (resultat.changes === 0)
-    {
+    if (resultat.changes === 0) {
         throw new Error('Aucun enregistrement correspondant à cet identifiant.');
     }
 }
-
 // Supprime un enregistrement dans la table choisie
-async function supprimerEnregistrement (nomTable, idElement)
-{
-    const config = CONFIG_TABLES_ADMIN[nomTable];
-    if (!config)
-    {
-        throw new Error('Table invalide.');
-    }
-    if (!Number.isInteger(idElement) || idElement <= 0)
-    {
-        throw new Error('Identifiant invalide.');
-    }
-
-    const resultat = await executerModification(`DELETE FROM ${nomTable} WHERE id = ?`, [idElement]);
-    if (resultat.changes === 0)
-    {
+async function supprimerEnregistrement (nomTable, idElement) {
+    validerTableEtId(nomTable, idElement);
+    const resultat = await runAsync(
+        `DELETE FROM ${nomTable} WHERE id = ?`,
+        [idElement]
+    );
+    if (resultat.changes === 0) {
         throw new Error('Aucun enregistrement correspondant à cet identifiant.');
     }
 }
-
 module.exports = {
     definirElementMisEnAvant,
     obtenirDonneesAccueil,

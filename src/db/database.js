@@ -1,69 +1,53 @@
-const chemin = require('path');
+
+const path = require('path');
 const sqlite3 = require('sqlite3').verbose();
 
-const baseDeDonnees = new sqlite3.Database(chemin.join(__dirname, '..', '..', 'db', 'wiki_helldivers2.db'));
-baseDeDonnees.run('PRAGMA foreign_keys = ON;');
+// Connexion à la base de données SQLite
+const db = new sqlite3.Database(
+  path.join(__dirname, '..', '..', 'db', 'wiki_helldivers2.db'),
+  (err) => {
+    if (err) {
+      console.error('Erreur de connexion à la base de données :', err.message);
+    } else {
+      console.log('Connexion à la base de données SQLite réussie.');
+    }
+  }
+);
 
-// Execute une requete SELECT et renvoie toutes les lignes trouvees sous forme de Promesse
-function executerLecturePlusieurs (requeteSql, parametres = [])
-{
-    return new Promise(function (resoudre, rejeter)
-    {
-        baseDeDonnees.all(requeteSql, parametres, function (erreur, lignes)
-        {
-            if (erreur)
-            {
-                rejeter(erreur);
-            }
-            else
-            {
-                resoudre(lignes);
-            }
-        });
+// Activation des clés étrangères
+db.run('PRAGMA foreign_keys = ON;');
+
+// Récupère plusieurs lignes
+const allAsync = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.all(sql, params, (err, rows) => {
+      if (err) reject(err);
+      else resolve(rows);
     });
-}
+  });
 
-// Execute une requete SELECT et renvoie une seule ligne sous forme de Promesse
-function executerLectureUnique (requeteSql, parametres = [])
-{
-    return new Promise(function (resoudre, rejeter)
-    {
-        baseDeDonnees.get(requeteSql, parametres, function (erreur, ligne)
-        {
-            if (erreur)
-            {
-                rejeter(erreur);
-            }
-            else
-            {
-                resoudre(ligne);
-            }
-        });
+// Récupère une seule ligne
+const getAsync = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.get(sql, params, (err, row) => {
+      if (err) reject(err);
+      else resolve(row);
     });
-}
+  });
 
-// Execute une requete INSERT, UPDATE ou DELETE sous forme de Promesse
-function executerModification (requeteSql, parametres = [])
-{
-    return new Promise(function (resoudre, rejeter)
-    {
-        baseDeDonnees.run(requeteSql, parametres, function (erreur)
-        {
-            if (erreur)
-            {
-                rejeter(erreur);
-            }
-            else
-            {
-                resoudre(this);
-            }
-        });
+// Exécute une requête de modification
+const runAsync = (sql, params = []) =>
+  new Promise((resolve, reject) => {
+    db.run(sql, params, function (err) {
+      if (err) reject(err);
+      else resolve(this);
     });
-}
+  });
 
+// Exports
 module.exports = {
-    baseDeDonnees,
-    executerLecturePlusieurs,
-    executerLectureUnique,
-    executerModification
+  db,
+  allAsync,
+  getAsync,
+  runAsync
 };
