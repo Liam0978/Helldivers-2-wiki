@@ -7,61 +7,36 @@
   <link rel="stylesheet" href="/css/fiche.css" />
 </head>
 <body>
-  <header class="topbar">
-    <a href="/" class="brand">HELLDIVERS 2 — WIKI</a>
-    <nav class="topnav">
-      <a href="/">Accueil</a>
-      <a href="/liste/pack">Packs</a>
-      <a href="/liste/arme">Armes</a>
-      <a href="/liste/terminides">Terminides</a>
-    </nav>
-  </header>
+  <%- include('partials/header', { currentNav: '' }) %>
 
   <div class="layout">
-    <aside class="sidebar">
-      <div class="menu-group">
-        <h2>Catégories</h2>
-        <ul>
-          <% menu.catalogue.forEach((cat) => { %>
-            <li>
-              <a href="/liste/<%= cat.slug %>" class="<%= activeSlug === cat.slug ? 'active' : '' %>">
-                <%= cat.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-
-      <div class="menu-group">
-        <h2>Faction</h2>
-        <ul>
-          <% menu.factions.forEach((fac) => { %>
-            <li>
-              <a href="/liste/<%= fac.slug %>" class="<%= activeSlug === fac.slug ? 'active' : '' %>">
-                <%= fac.label %>
-              </a>
-            </li>
-          <% }) %>
-        </ul>
-      </div>
-    </aside>
+    <%- include('partials/sidebar', { menu, activeSlug }) %>
 
     <main class="content">
       <% if (fiche) { %>
         <p class="retour-lien"><a href="<%= retourListeUrl %>">← Retour à la liste</a></p>
-        <h1 class="fiche-titre"><%= fiche.nom %></h1>
+
+        <div class="page-header">
+          <h1 class="fiche-titre"><%= fiche.nom %></h1>
+          <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <form action="/mettre-en-avant/<%= tableSlug %>/<%= fiche.id %>" method="POST" style="margin: 0;">
+              <button type="submit" class="btn-hd">Mettre en avant sur l'accueil</button>
+            </form>
+            <a href="/admin/bd?table=<%= tableSlug %>&edit=<%= fiche.id %>" class="btn-hd btn-hd-secondary">Modifier dans la BD</a>
+          </div>
+        </div>
 
         <div class="fiche-grille">
           <section class="zone-description">
-            <h2>Description</h2>
+            <h2>Description tactique</h2>
             <p><%= fiche.description %></p>
 
             <% if (elementsLies && elementsLies.length > 0) { %>
               <div class="lies">
-                <h3>Contenu inclus</h3>
+                <h3>Équipement & arsenal inclus</h3>
                 <ul>
                   <% elementsLies.forEach((el) => { %>
-                    <li><a href="<%= el.url %>"><%= el.label %></a></li>
+                    <li><a href="<%= el.url %>">▸ <%= el.label %></a></li>
                   <% }) %>
                 </ul>
               </div>
@@ -72,24 +47,26 @@
             <% if (fiche.image) { %>
               <img src="<%= fiche.image %>" alt="<%= fiche.nom %>" />
             <% } else { %>
-              <div class="image-placeholder">Image</div>
+              <div class="image-placeholder">[ Visuel non transmis ]</div>
             <% } %>
           </section>
 
           <section class="zone-stats">
-            <h2>Stats</h2>
+            <h2>Spécifications techniques</h2>
             <dl class="stats-liste">
               <% fiche.stats.forEach((stat) => { %>
                 <div class="stat-ligne">
                   <dt><%= stat.label %></dt>
-                  <dd><%= stat.valeur %></dd>
+                  <dd class="<%= stat.isCode ? 'code-stratageme' : '' %>"><%= stat.valeur %></dd>
                 </div>
               <% }) %>
             </dl>
           </section>
         </div>
       <% } else { %>
-        <p>Aucune fiche à afficher.</p>
+        <div class="panel-hd">
+          <p>Aucune fiche à afficher.</p>
+        </div>
       <% } %>
     </main>
   </div>

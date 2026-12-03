@@ -1,0 +1,27 @@
+<aside class="sidebar" aria-label="Navigation catalogue">
+  <div class="menu-group">
+    <h2>Arsenal & Archives</h2>
+    <ul>
+      <% menu.catalogue.forEach((cat) => { %>
+        <li>
+          <a href="/liste/<%= cat.slug %>" class="<%= activeSlug === cat.slug ? 'active' : '' %>">
+            <span><%= cat.label %></span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+
+  <div class="menu-group">
+    <h2>Menaces Galactiques</h2>
+    <ul>
+      <% menu.factions.forEach((fac) => { %>
+        <li>
+          <a href="/liste/<%= fac.slug %>" class="<%= activeSlug === fac.slug ? 'active' : '' %>">
+            <span><%= fac.label %></span>
+          </a>
+        </li>
+      <% }) %>
+    </ul>
+  </div>
+</aside>
