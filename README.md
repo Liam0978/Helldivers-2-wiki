@@ -6,6 +6,21 @@ Ce site est un wiki portant sur le jeu Helldivers 2.
 
 Javascript, HTMl, CSS, SQLite
 
+## Organisation du code
+
+- `server.js` démarre le serveur HTTP.
+- `src/app.js` configure Express, les fichiers statiques et la gestion des erreurs.
+- `src/routes/wikiRoutes.js` associe chaque URL à une fonction du contrôleur.
+- `src/controllers/wikiController.js` lit la requête, appelle le modèle et choisit la vue.
+- `src/models/wikiModel.js` récupère et prépare les données de la base SQLite.
+- `src/db/database.js` ouvre la base de données et fournit les fonctions de requête.
+- `src/config/categories.js` centralise les catégories et les noms utilisés dans le menu.
+- `views/` contient les pages EJS affichées aux utilisateurs.
+
+Pour suivre une requête, on peut partir de son URL dans `src/routes/wikiRoutes.js`,
+puis lire la fonction correspondante dans le contrôleur. Celle-ci demande les
+données nécessaires au modèle, puis les transmet à une vue dans `views/`.
+
 ## Prérequis
 
 Node.js 26.13.1 LTS minimum
