@@ -111,6 +111,9 @@
                     <% }) %>
                     <td>
                       <div class="actions-cell">
+                        <form action="/mettre-en-avant/<%= activeTable %>/<%= row.id %>" method="POST" style="margin: 0;">
+                          <button type="submit" class="btn-hd btn-hd-small">Mettre en avant</button>
+                        </form>
                         <a href="/admin/bd?table=<%= activeTable %>&edit=<%= row.id %>" class="btn-hd btn-hd-secondary btn-hd-small">Modifier</a>
                         <form
                           action="/admin/bd/<%= activeTable %>/delete/<%= row.id %>"

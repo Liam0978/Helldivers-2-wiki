@@ -1,12 +1,17 @@
-// Route inconnue (404)
-function notFoundHandler(req, res) {
-  res.status(404).send('Page introuvable.');
+// Renvoie une reponse 404 lorsqu'une page n'existe pas
+function gererPageIntrouvable (requete, reponse)
+{
+    reponse.status(404).send('Page introuvable.');
 }
 
-// Erreur interne serveur ou SQLite (500)
-function serverErrorHandler(err, req, res, next) {
-  console.error('Erreur serveur :', err);
-  res.status(500).send('Erreur interne du serveur.');
+// Renvoie une reponse 500 en cas d'erreur serveur ou SQLite
+function gererErreurServeur (erreur, requete, reponse, suivant)
+{
+    console.error('Erreur serveur :', erreur);
+    reponse.status(500).send('Erreur interne du serveur.');
 }
 
-module.exports = { notFoundHandler, serverErrorHandler };
+module.exports = {
+    gererPageIntrouvable,
+    gererErreurServeur
+};

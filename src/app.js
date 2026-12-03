@@ -1,24 +1,23 @@
-const path = require('path');
+const chemin = require('path');
 const express = require('express');
-const wikiRoutes = require('./routes/wikiRoutes');
-const { notFoundHandler, serverErrorHandler } = require('./middlewares/errorHandler');
+const routesWiki = require('./routes/wikiRoutes');
+const { gererPageIntrouvable, gererErreurServeur } = require('./middlewares/errorHandler');
 
-const app = express();
+const application = express();
 
-// Configuration du moteur de templates EJS
-app.set('view engine', 'ejs');
-app.set('views', path.join(__dirname, '..', 'views'));
+// Configuration du moteur d'affichage EJS et du dossier des vues
+application.set('view engine', 'ejs');
+application.set('views', chemin.join(__dirname, '..', 'views'));
 
-// Fichiers statiques (CSS, images) et lecture des formulaires POST
-app.use(express.static(path.join(__dirname, '..', 'public')));
-app.use(express.urlencoded({ extended: true }));
+// Activation des fichiers statiques (CSS, images) et de la lecture des formulaires POST
+application.use(express.static(chemin.join(__dirname, '..', 'public')));
+application.use(express.urlencoded({ extended: true }));
 
-// Branchement de toutes les routes du wiki
-app.use('/', wikiRoutes);
+// Enregistrement de toutes les routes du site
+application.use('/', routesWiki);
 
-// Gestion des erreurs (toujours en dernier)
-app.use(notFoundHandler);
-app.use(serverErrorHandler);
+// Gestion des erreurs (404 et 500)
+application.use(gererPageIntrouvable);
+application.use(gererErreurServeur);
 
-// Exportation de l'application pour le serveur
-module.exports = app;
+module.exports = application;

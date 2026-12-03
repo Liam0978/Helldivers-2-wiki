@@ -69,66 +69,98 @@
   </div>
 
   <script>
-    (function () {
-      const prefixEl = document.getElementById('select-prefixe');
-      const suffixEl = document.getElementById('select-suffixe');
-      const customInput = document.getElementById('custom-destroyer-input');
-      const previewEl = document.getElementById('preview-destroyer-name');
-      const headerEl = document.getElementById('header-destroyer-name');
-      const feedbackEl = document.getElementById('destroyer-feedback');
+    (function ()
+    {
+        const selectPrefixe = document.getElementById('select-prefixe');
+        const selectSuffixe = document.getElementById('select-suffixe');
+        const champPersonnalise = document.getElementById('custom-destroyer-input');
+        const apercuNom = document.getElementById('preview-destroyer-name');
+        const nomHeader = document.getElementById('header-destroyer-name');
+        const zoneMessage = document.getElementById('destroyer-feedback');
 
-      function composeFromSelects() {
-        const full = prefixEl.value + ' ' + suffixEl.value;
-        return full.toUpperCase().startsWith('SES ') ? full : 'SES ' + full;
-      }
-
-      function updatePreview(name) {
-        previewEl.textContent = name;
-      }
-
-      const existing = localStorage.getItem('hd2_destroyer_name');
-      const initial = existing || composeFromSelects();
-      updatePreview(initial);
-      customInput.value = initial;
-
-      prefixEl.addEventListener('change', () => {
-        const composed = composeFromSelects();
-        customInput.value = composed;
-        updatePreview(composed);
-      });
-
-      suffixEl.addEventListener('change', () => {
-        const composed = composeFromSelects();
-        customInput.value = composed;
-        updatePreview(composed);
-      });
-
-      customInput.addEventListener('input', () => {
-        const val = customInput.value.trim();
-        updatePreview(val || composeFromSelects());
-      });
-
-      document.getElementById('btn-random-destroyer').addEventListener('click', () => {
-        prefixEl.selectedIndex = Math.floor(Math.random() * prefixEl.options.length);
-        suffixEl.selectedIndex = Math.floor(Math.random() * suffixEl.options.length);
-        const composed = composeFromSelects();
-        customInput.value = composed;
-        updatePreview(composed);
-      });
-
-      document.getElementById('btn-save-destroyer').addEventListener('click', () => {
-        let finalName = customInput.value.trim() || composeFromSelects();
-        if (!finalName.toUpperCase().startsWith('SES ')) {
-          finalName = 'SES ' + finalName;
+        function composerDepuisListes ()
+        {
+            const nomComplet = selectPrefixe.value + ' ' + selectSuffixe.value;
+            if (nomComplet.toUpperCase().startsWith('SES '))
+            {
+                return nomComplet;
+            }
+            return 'SES ' + nomComplet;
         }
-        customInput.value = finalName;
-        localStorage.setItem('hd2_destroyer_name', finalName);
-        updatePreview(finalName);
-        if (headerEl) headerEl.textContent = finalName;
 
-        feedbackEl.textContent = 'Nouvelle immatriculation homologuée par le Ministère de la Vérité : ' + finalName;
-        feedbackEl.style.display = 'block';
-      });
+        function actualiserApercu (nom)
+        {
+            apercuNom.textContent = nom;
+        }
+
+        let nomExistant = null;
+        try
+        {
+            nomExistant = window.localStorage.getItem('hd2_destroyer_name');
+        }
+        catch (erreur)
+        {
+            // L'éditeur fonctionne aussi sans accès au stockage local.
+        }
+        const nomInitial = nomExistant || composerDepuisListes();
+        actualiserApercu(nomInitial);
+        champPersonnalise.value = nomInitial;
+
+        selectPrefixe.addEventListener('change', function ()
+        {
+            const nomCompose = composerDepuisListes();
+            champPersonnalise.value = nomCompose;
+            actualiserApercu(nomCompose);
+        });
+
+        selectSuffixe.addEventListener('change', function ()
+        {
+            const nomCompose = composerDepuisListes();
+            champPersonnalise.value = nomCompose;
+            actualiserApercu(nomCompose);
+        });
+
+        champPersonnalise.addEventListener('input', function ()
+        {
+            const saisie = champPersonnalise.value.trim();
+            actualiserApercu(saisie || composerDepuisListes());
+        });
+
+        document.getElementById('btn-random-destroyer').addEventListener('click', function ()
+        {
+            selectPrefixe.selectedIndex = Math.floor(Math.random() * selectPrefixe.options.length);
+            selectSuffixe.selectedIndex = Math.floor(Math.random() * selectSuffixe.options.length);
+            const nomCompose = composerDepuisListes();
+            champPersonnalise.value = nomCompose;
+            actualiserApercu(nomCompose);
+        });
+
+        document.getElementById('btn-save-destroyer').addEventListener('click', function ()
+        {
+            let nomFinal = champPersonnalise.value.trim() || composerDepuisListes();
+            if (!nomFinal.toUpperCase().startsWith('SES '))
+            {
+                nomFinal = 'SES ' + nomFinal;
+            }
+            champPersonnalise.value = nomFinal;
+            try
+            {
+                window.localStorage.setItem('hd2_destroyer_name', nomFinal);
+            }
+            catch (erreur)
+            {
+                // Le nom reste appliqué à la page courante même si la sauvegarde est bloquée.
+            }
+            actualiserApercu(nomFinal);
+
+            if (nomHeader)
+            {
+                nomHeader.textContent = nomFinal;
+            }
+
+            zoneMessage.textContent = 'Nouvelle immatriculation homologuée par le Ministère de la Vérité : ' + nomFinal;
+            zoneMessage.style.display = 'block';
+        });
     })();
   </script>
 </body>

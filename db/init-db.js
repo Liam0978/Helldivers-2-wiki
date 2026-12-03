@@ -1,45 +1,129 @@
-const fs = require('fs');
-const path = require('path');
+const systemeFichiers = require('fs');
+const chemin = require('path');
 const sqlite3 = require('sqlite3').verbose();
 
-const dbPath = path.join(__dirname, 'wiki_helldivers2.db');
-const schemaPath = path.join(__dirname, 'schema.sql');
-const seedPath = path.join(__dirname, 'seed.sql');
+const cheminBaseDeDonnees = chemin.join(__dirname, 'wiki_helldivers2.db');
+const cheminSchemaSql = chemin.join(__dirname, 'schema.sql');
+const cheminSeedSql = chemin.join(__dirname, 'seed.sql');
+let baseDeDonnees;
 
-if (fs.existsSync(dbPath)) {
-  fs.unlinkSync(dbPath);
-}
+// Une base existante contenant des tables n'est jamais écrasée.
+// En revanche, SQLite peut créer un fichier vide si le serveur est lancé avant init-db.
+// Ce fichier vide peut être remplacé sans perdre de données.
+function ouvrirBaseAInitialiser ()
+{
+    if (!systemeFichiers.existsSync(cheminBaseDeDonnees))
+    {
+        return creerBaseDeDonnees();
+    }
 
-const db = new sqlite3.Database(dbPath);
-const schemaSQL = fs.readFileSync(schemaPath, 'utf8');
-const seedSQL = fs.readFileSync(seedPath, 'utf8');
+    const baseExistante = new sqlite3.Database(cheminBaseDeDonnees, function (erreurOuverture)
+    {
+        if (erreurOuverture)
+        {
+            console.error('Impossible de vérifier la base existante :', erreurOuverture.message);
+            process.exit(1);
+        }
 
-function executerSQL(requete, nomFichier) {
-  return new Promise((resolve, reject) => {
-    db.exec(requete, (error) => {
-      if (error) {
-        reject(new Error(`${nomFichier} : ${error.message}`));
-        return;
-      }
+        baseExistante.get("SELECT COUNT(*) AS total FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'", function (erreurLecture, resultat)
+        {
+            if (erreurLecture)
+            {
+                console.error('Impossible de vérifier le contenu de la base :', erreurLecture.message);
+                baseExistante.close(function () { process.exit(1); });
+                return;
+            }
 
-      resolve();
+            baseExistante.close(function (erreurFermeture)
+            {
+                if (erreurFermeture)
+                {
+                    console.error('Impossible de fermer la base existante :', erreurFermeture.message);
+                    process.exit(1);
+                    return;
+                }
+
+                if (resultat.total > 0)
+                {
+                    console.error('Initialisation annulée : une base contenant déjà des tables existe.');
+                    console.error('Aucune donnée n’a été modifiée.');
+                    process.exit(1);
+                    return;
+                }
+
+                systemeFichiers.unlinkSync(cheminBaseDeDonnees);
+                creerBaseDeDonnees();
+            });
+        });
     });
-  });
 }
 
-async function initialiserBase() {
-  try {
-    await executerSQL('PRAGMA foreign_keys = ON;', 'Erreur PRAGMA');
-    await executerSQL(schemaSQL, 'Erreur schema.sql');
-    await executerSQL(seedSQL, 'Erreur seed.sql');
+function creerBaseDeDonnees ()
+{
+baseDeDonnees = new sqlite3.Database(cheminBaseDeDonnees, function (erreurOuverture)
+{
+    if (erreurOuverture)
+    {
+        console.error('Impossible de créer la base de données :', erreurOuverture.message);
+        process.exit(1);
+    }
 
-    console.log('Base SQLite créée et remplie avec succès :', dbPath);
-  } catch (error) {
-    console.error(error.message);
-    process.exitCode = 1;
-  } finally {
-    db.close();
-  }
+    const contenuSchemaSql = systemeFichiers.readFileSync(cheminSchemaSql, 'utf8');
+    const contenuSeedSql = systemeFichiers.readFileSync(cheminSeedSql, 'utf8');
+
+    baseDeDonnees.serialize(function ()
+    {
+        baseDeDonnees.exec('PRAGMA foreign_keys = ON;', function (erreurPragma)
+        {
+            if (erreurPragma)
+            {
+                terminerAvecErreur('Erreur PRAGMA :', erreurPragma);
+                return;
+            }
+
+            baseDeDonnees.exec(contenuSchemaSql, function (erreurSchema)
+            {
+                if (erreurSchema)
+                {
+                    terminerAvecErreur('Erreur schema.sql :', erreurSchema);
+                    return;
+                }
+
+                baseDeDonnees.exec(contenuSeedSql, function (erreurSeed)
+                {
+                    if (erreurSeed)
+                    {
+                        terminerAvecErreur('Erreur seed.sql :', erreurSeed);
+                        return;
+                    }
+
+                    baseDeDonnees.close(function (erreurFermeture)
+                    {
+                        if (erreurFermeture)
+                        {
+                            console.error('Erreur lors de la fermeture de la base :', erreurFermeture.message);
+                            process.exit(1);
+                        }
+                        console.log('Base SQLite créée et remplie avec succès :', cheminBaseDeDonnees);
+                    });
+                });
+            });
+        });
+    });
+});
 }
 
-initialiserBase();
+function terminerAvecErreur (message, erreur)
+{
+    console.error(message, erreur.message);
+    baseDeDonnees.close(function ()
+    {
+        if (systemeFichiers.existsSync(cheminBaseDeDonnees))
+        {
+            systemeFichiers.unlinkSync(cheminBaseDeDonnees);
+        }
+        process.exit(1);
+    });
+}
+
+ouvrirBaseAInitialiser();

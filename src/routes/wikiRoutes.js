@@ -1,17 +1,22 @@
 const express = require('express');
-const ctrl = require('../controllers/wikiController');
+const controleurWiki = require('../controllers/wikiController');
 
-const router = express.Router();
+const routeur = express.Router();
 
-router.get('/', ctrl.afficherAccueil);
-router.get('/liste/:categorie', ctrl.afficherListe);
-router.get('/fiche/:categorie/:id', ctrl.afficherFiche);
-router.get('/recherche', ctrl.afficherRecherche);
-router.get('/destroyer', ctrl.afficherDestroyer);
+// Pages principales de consultation
+routeur.get('/', controleurWiki.afficherAccueil);
+routeur.get('/liste/:categorie', controleurWiki.afficherListe);
+routeur.get('/fiche/:categorie/:id', controleurWiki.afficherFiche);
+routeur.get('/recherche', controleurWiki.afficherRecherche);
+routeur.get('/destroyer', controleurWiki.afficherDestroyer);
 
-router.get('/admin/bd', ctrl.afficherAdminBd);
-router.post('/admin/bd/:table/create', ctrl.creerEntreeBd);
-router.post('/admin/bd/:table/update/:id', ctrl.modifierEntreeBd);
-router.post('/admin/bd/:table/delete/:id', ctrl.supprimerEntreeBd);
+// Mise en avant d'un element sur la page d'accueil
+routeur.post('/mettre-en-avant/:categorie/:id', controleurWiki.mettreEnAvantElement);
 
-module.exports = router;
+// Administration de la base de donnees
+routeur.get('/admin/bd', controleurWiki.afficherAdminBd);
+routeur.post('/admin/bd/:table/create', controleurWiki.creerEntreeBd);
+routeur.post('/admin/bd/:table/update/:id', controleurWiki.modifierEntreeBd);
+routeur.post('/admin/bd/:table/delete/:id', controleurWiki.supprimerEntreeBd);
+
+module.exports = routeur;

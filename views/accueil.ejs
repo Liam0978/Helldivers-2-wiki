@@ -20,6 +20,10 @@
         </div>
       </div>
 
+      <% if (typeof message !== 'undefined' && message) { %>
+        <div class="alert-hd"><%= message %></div>
+      <% } %>
+
       <section class="hero-superterre">
         <span class="hero-tag">Transmission Prioritaire</span>
         <h2>Bienvenue à bord du <span id="accueil-destroyer-name">SES Épée de la Démocratie</span></h2>
@@ -62,29 +66,88 @@
         </section>
       <% } %>
 
-      <% if (packMisEnAvant) { %>
-        <section class="panel-hd">
-          <h2>Obligation de guerre mise en avant : <%= packMisEnAvant.nom %></h2>
-          <p><%= packMisEnAvant.description %></p>
-          <p class="lien-action">
-            <a href="/fiche/pack/<%= packMisEnAvant.id %>">Consulter la fiche du pack →</a>
-          </p>
-        </section>
-      <% } else { %>
-        <section class="panel-hd">
-          <p>Choisissez une catégorie ou une faction dans le menu tactique à gauche.</p>
-        </section>
-      <% } %>
+<% if (elementsMisEnAvant && elementsMisEnAvant.length > 0) { %>
+
+    <section class="section-mises-en-avant">
+
+        <div class="section-mises-en-avant-titre">
+            <div>
+                <span class="hero-tag">Transmission prioritaire</span>
+                <h2>Éléments mis en avant</h2>
+            </div>
+
+            <span class="badge-hd badge-yellow">
+                <%= elementsMisEnAvant.length %> élément(s)
+            </span>
+        </div>
+
+        <div class="grille-mises-en-avant">
+
+            <% elementsMisEnAvant.forEach(element => { %>
+
+                <article class="carte-mise-en-avant">
+
+                    <% if (element.image) { %>
+                        <div class="carte-mise-en-avant-image">
+                            <img src="<%= element.image %>"
+                                 alt="<%= element.nom %>">
+                        </div>
+                    <% } %>
+
+                    <div class="carte-mise-en-avant-contenu">
+
+                        <span class="badge-hd badge-yellow">
+                            <%= element.categorieLabel %>
+                        </span>
+
+                        <h3><%= element.nom %></h3>
+
+                        <p>
+                            <%= element.description %>
+                        </p>
+
+                        <a href="<%= element.url %>"
+                           class="btn-hd">
+                            Consulter la fiche →
+                        </a>
+
+                    </div>
+
+                </article>
+
+            <% }) %>
+
+        </div>
+
+    </section>
+
+<% } else { %>
+
+    <section class="panel-hd">
+        <p>Aucun élément mis en avant pour le moment.</p>
+    </section>
+
+<% } %>
     </main>
   </div>
 
   <script>
-    (function () {
-      const savedName = localStorage.getItem('hd2_destroyer_name');
-      const heroEl = document.getElementById('accueil-destroyer-name');
-      if (savedName && heroEl) {
-        heroEl.textContent = savedName;
-      }
+    (function ()
+    {
+        let nomSauvegarde = null;
+        try
+        {
+            nomSauvegarde = window.localStorage.getItem('hd2_destroyer_name');
+        }
+        catch (erreur)
+        {
+            // Le nom par défaut reste affiché si le stockage local est indisponible.
+        }
+        const elementHero = document.getElementById('accueil-destroyer-name');
+        if (nomSauvegarde && elementHero)
+        {
+            elementHero.textContent = nomSauvegarde;
+        }
     })();
   </script>
 </body>
