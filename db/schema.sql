@@ -146,6 +146,13 @@ CREATE TABLE IF NOT EXISTS ennemi (
   FOREIGN KEY (id_faction) REFERENCES faction(id) ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS elements_mis_en_avant (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  categorie TEXT NOT NULL,
+  id_element INTEGER NOT NULL,
+  UNIQUE (categorie, id_element)
+);
+
 -- ==========================================
 -- 3. TABLES D'ASSOCIATION (RELATIONS N-N)
 -- ==========================================

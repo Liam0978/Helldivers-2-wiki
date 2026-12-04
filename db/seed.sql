@@ -13,6 +13,9 @@ INSERT INTO pack (id, nom, prix, type_pack, date_sortie, description, image) VAL
 (6, 'Agents chimiques', 1000, 'Premium', '2024-09-19', 'Armes et stratagèmes dispersant des agents corrosifs.', 'packs/chemical_agents.webp'),
 (7, 'Légendes urbaines', 1000, 'Premium', '2024-12-12', 'Stratagèmes défensifs et équipement de combat urbain.', 'packs/urban_legends.webp');
 
+INSERT INTO elements_mis_en_avant (categorie, id_element)
+SELECT 'pack', MAX(id) FROM pack HAVING COUNT(id) > 0;
+
 INSERT INTO type_stratageme (id, nom, description) VALUES
 (1, 'Arme de soutien', 'Armes lourdes larguées en nacelle pour équiper un Helldiver.'),
 (2, 'Frappe orbitale', 'Bombardements de précision ou de zone tirés depuis le Super Destroyer.'),
