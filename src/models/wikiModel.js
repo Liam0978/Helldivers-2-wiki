@@ -8,9 +8,6 @@ const {
     CATEGORIES, formatImagePath 
 } = require('../config/categories');
 
-// Sélection en mémoire des éléments mis en avant sur la page d'accueil
-let elementsMisEnAvant = [];
-
 // Configuration des tables accessibles dans l'interface d'administration
 const CONFIG_TABLES_ADMIN = {
     arme: {
@@ -191,16 +188,28 @@ function creerResultatFiche (categorie, ligne, stats, options = {}) {
     };
 }
 
-// Ajoute un élément à la sélection des éléments mis en avant
-function definirElementMisEnAvant (categorieSlug, idElement) {
-    const existeDeja = elementsMisEnAvant.some((element) => element.categorie === categorieSlug && element.id === idElement);
-    if (!existeDeja) {
-        elementsMisEnAvant.push({
-            categorie: categorieSlug,
-            id: idElement
-        });
+// Ajoute l'élément à l'accueil s'il n'y est pas, sinon le retire.
+async function basculerElementMisEnAvant (categorieSlug, idElement) {
+    const element = await getAsync(
+        'SELECT id FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
+        [categorieSlug, idElement]
+    );
+
+    if (element) {
+        await runAsync(
+            'DELETE FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
+            [categorieSlug, idElement]
+        );
+        return false;
     }
+
+    await runAsync(
+        'INSERT INTO elements_mis_en_avant (categorie, id_element) VALUES (?, ?)',
+        [categorieSlug, idElement]
+    );
+    return true;
 }
+
 // Récupère les informations complètes d'un élément mis en avant
 async function obtenirElementMisEnAvant (categorieSlug, idElement) {
     const configCategorie = CATEGORIES[categorieSlug];
@@ -224,22 +233,26 @@ async function obtenirElementMisEnAvant (categorieSlug, idElement) {
         url: `/fiche/${categorieSlug}/${ligne.id}`
     };
 }
+
 // Récupère tous les éléments mis en avant
 async function obtenirElementsMisEnAvant () {
-    if (elementsMisEnAvant.length === 0) {
-        const dernierPack = await getAsync(
-            'SELECT id FROM pack ORDER BY id DESC LIMIT 1'
-        );
-        if (!dernierPack) {
-            return [];
-        }
-        const elementDefaut = await obtenirElementMisEnAvant('pack', dernierPack.id);
-        return elementDefaut ? [elementDefaut] : [];
-    }
-    const elements = await Promise.all(
-        elementsMisEnAvant.map((element) => obtenirElementMisEnAvant(element.categorie, element.id))
+    const selections = await allAsync(
+        'SELECT categorie, id_element FROM elements_mis_en_avant ORDER BY id'
     );
-    return elements.filter(Boolean);
+    const elements = [];
+
+    for (const selection of selections) {
+        const element = await obtenirElementMisEnAvant(
+            selection.categorie,
+            selection.id_element
+        );
+
+        if (element) {
+            elements.push(element);
+        }
+    }
+
+    return elements;
 }
 // Récupère les éléments mis en avant et les compteurs globaux pour la page d'accueil
 async function obtenirDonneesAccueil () {
@@ -604,14 +617,24 @@ async function obtenirDonneesAdmin (nomTableDemande, idEdition) {
             ? getAsync(`SELECT * FROM ${activeTable} WHERE id = ?`, [idEdition])
             : null
     ]);
+
+    const selections = await allAsync(
+        'SELECT id_element FROM elements_mis_en_avant WHERE categorie = ?',
+        [activeTable]
+    );
+
+    for (const row of rows) {
+        row.misEnAvant = selections.some(
+            (selection) => selection.id_element === row.id
+        );
+    }
+
     return {
         tablesConfig: CONFIG_TABLES_ADMIN,
         activeTable: activeTable,
         currentConfig: CONFIG_TABLES_ADMIN[activeTable],
         rows: rows,
-        editItem: editItem,
-        elementsMisEnAvant: elementsMisEnAvant,
-        elementMisEnAvant: elementsMisEnAvant[0] || null
+        editItem: editItem
     };
 }
 // Vérifie que la table cible et (optionnellement) l'identifiant sont valides
@@ -688,9 +711,13 @@ async function supprimerEnregistrement (nomTable, idElement) {
     if (resultat.changes === 0) {
         throw new Error('Aucun enregistrement correspondant à cet identifiant.');
     }
+    await runAsync(
+        'DELETE FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
+        [nomTable, idElement]
+    );
 }
 module.exports = {
-    definirElementMisEnAvant,
+    basculerElementMisEnAvant,
     obtenirDonneesAccueil,
     obtenirListeParCategorie,
     obtenirFicheDetaillee,

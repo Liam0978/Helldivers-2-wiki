@@ -26,6 +26,8 @@ function redirigerAvecErreur (reponse, table, message)
     reponse.redirect(`/admin/bd?table=${encodeURIComponent(table)}&type=error&msg=${encodeURIComponent(message)}`);
 }
 
+// Middleware des formulaires d'ajout et de modification :
+// si une image PNG est jointe, elle est enregistree dans public/images/<chemin saisi>
 function enregistrerImageEnvoyee (requete, reponse, suivant)
 {
     const table = requete.params.table;
@@ -57,7 +59,7 @@ function enregistrerImageEnvoyee (requete, reponse, suivant)
             cheminImage = dossier + requete.file.originalname;
         }
 
-        
+        // On accepte "weapons/arme.png" comme "/images/weapons/arme.png"
         cheminImage = cheminImage.replace(/\\/g, '/').replace(/^\/?images\//, '').replace(/^\/+/, '');
 
         if (!/^[a-zA-Z0-9_\-]+(\/[a-zA-Z0-9_\-]+)*\.png$/.test(cheminImage))
