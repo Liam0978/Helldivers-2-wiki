@@ -27,7 +27,7 @@ async function afficherAccueil (requete, reponse, suivant)
     }
 }
 
-// Met en avant un element precis sur la page d'accueil puis redirige vers l'accueil
+// Ajoute ou retire l'élément de la page d'accueil.
 async function mettreEnAvantElement (requete, reponse, suivant)
 {
     try
@@ -49,8 +49,15 @@ async function mettreEnAvantElement (requete, reponse, suivant)
             return reponse.status(404).send('Élément introuvable.');
         }
 
-        modeleWiki.definirElementMisEnAvant(slugFiche, idElement);
-        reponse.redirect('/?msg=' + encodeURIComponent('Élément mis en avant sur la page principale.'));
+        const misEnAvant = await modeleWiki.basculerElementMisEnAvant(
+            slugFiche,
+            idElement
+        );
+        const message = misEnAvant
+            ? 'Élément mis en avant sur la page principale.'
+            : 'Élément retiré de la mise en avant.';
+
+        reponse.redirect('/?msg=' + encodeURIComponent(message));
     }
     catch (erreur)
     {
