@@ -188,14 +188,18 @@ function creerResultatFiche (categorie, ligne, stats, options = {}) {
     };
 }
 
-// Ajoute l'élément à l'accueil s'il n'y est pas, sinon le retire.
-async function basculerElementMisEnAvant (categorieSlug, idElement) {
+// Vérifie si l'élément est déjà mis en avant.
+async function estElementMisEnAvant (categorieSlug, idElement) {
     const element = await getAsync(
         'SELECT id FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
         [categorieSlug, idElement]
     );
+    return Boolean(element);
+}
 
-    if (element) {
+// Ajoute l'élément à l'accueil s'il n'y est pas, sinon le retire.
+async function basculerElementMisEnAvant (categorieSlug, idElement) {
+    if (await estElementMisEnAvant(categorieSlug, idElement)) {
         await runAsync(
             'DELETE FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
             [categorieSlug, idElement]
@@ -726,6 +730,7 @@ async function supprimerEnregistrement (nomTable, idElement) {
     );
 }
 module.exports = {
+    estElementMisEnAvant,
     basculerElementMisEnAvant,
     elementEstMisEnAvant,
     obtenirDonneesAccueil,
