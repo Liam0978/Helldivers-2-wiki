@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recherche globale — Wiki Helldivers 2</title>
+  <link rel="stylesheet" href="/css/fiche.css" />
+</head>
+<body>
+  <%- include('partials/header', { currentNav: 'recherche' }) %>
+
+  <div class="layout">
+    <%- include('partials/sidebar', { menu, activeSlug: null }) %>
+
+    <main class="content">
+      <div class="page-header">
+        <div>
+          <h1 class="fiche-titre">Recherche Globale & Filtres</h1>
+          <p class="sous-titre">Interrogez l'intégralité de la base de données par nom, catégorie, échantillon, stratagème ou faction.</p>
+        </div>
+      </div>
+
+      <section class="panel-hd">
+        <h2>Paramètres de filtrage</h2>
+        <form action="/recherche" method="GET" class="form-grid">
+          <div class="form-group">
+            <label for="q">Nom ou mot-clé</label>
+            <input
+              type="text"
+              id="q"
+              name="q"
+              class="input-hd"
+              placeholder="Ex : Libérateur, Orbital, Chargeur..."
+              value="<%= filtres.q %>"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="type">Catégorie d'élément</label>
+            <select id="type" name="type" class="select-hd">
+              <option value="all" <%= filtres.type === 'all' ? 'selected' : '' %>>Toutes les catégories</option>
+              <option value="arme" <%= filtres.type === 'arme' ? 'selected' : '' %>>Armes</option>
+              <option value="stratageme" <%= filtres.type === 'stratageme' ? 'selected' : '' %>>Stratagèmes</option>
+              <option value="amelioration" <%= filtres.type === 'amelioration' ? 'selected' : '' %>>Améliorations (Échantillons)</option>
+              <option value="equipement" <%= filtres.type === 'equipement' ? 'selected' : '' %>>Équipements / Armures</option>
+              <option value="pack" <%= filtres.type === 'pack' ? 'selected' : '' %>>Packs / Obligations de guerre</option>
+              <option value="ennemi" <%= filtres.type === 'ennemi' ? 'selected' : '' %>>Ennemis</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="echantillon">Type d'échantillon requis</label>
+            <select id="echantillon" name="echantillon" class="select-hd">
+              <option value="" <%= filtres.echantillon === '' ? 'selected' : '' %>>Tous / Indifférent</option>
+              <option value="communs" <%= filtres.echantillon === 'communs' ? 'selected' : '' %>>Échantillons communs (Verts)</option>
+              <option value="rares" <%= filtres.echantillon === 'rares' ? 'selected' : '' %>>Échantillons rares (Oranges)</option>
+              <option value="super" <%= filtres.echantillon === 'super' ? 'selected' : '' %>>Super échantillons (Roses)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="cat_stratageme">Type de stratagème</label>
+            <select id="cat_stratageme" name="cat_stratageme" class="select-hd">
+              <option value="">Tous les stratagèmes</option>
+              <% categoriesStratageme.forEach((cs) => { %>
+                <option value="<%= cs %>" <%= filtres.cat_stratageme === cs ? 'selected' : '' %>><%= cs %></option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="faction">Faction ennemie</label>
+            <select id="faction" name="faction" class="select-hd">
+              <option value="">Toutes les factions</option>
+              <option value="Terminides" <%= filtres.faction === 'Terminides' ? 'selected' : '' %>>Terminides</option>
+              <option value="Automatons" <%= filtres.faction === 'Automatons' ? 'selected' : '' %>>Automatons</option>
+              <option value="Illuministes" <%= filtres.faction === 'Illuministes' ? 'selected' : '' %>>Illuministes</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="penetration">Pénétration d'armure</label>
+            <select id="penetration" name="penetration" class="select-hd">
+              <option value="">Toutes pénétrations</option>
+              <option value="Légère" <%= filtres.penetration === 'Légère' ? 'selected' : '' %>>Légère</option>
+              <option value="Moyenne" <%= filtres.penetration === 'Moyenne' ? 'selected' : '' %>>Moyenne</option>
+              <option value="Lourde" <%= filtres.penetration === 'Lourde' ? 'selected' : '' %>>Lourde</option>
+              <option value="Anti-char" <%= filtres.penetration === 'Anti-char' ? 'selected' : '' %>>Anti-char</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width" style="flex-direction: row; flex-wrap: wrap; gap: 12px; margin-top: 6px;">
+            <button type="submit" class="btn-hd">Lancer le scan</button>
+            <a href="/recherche" class="btn-hd btn-hd-secondary">Réinitialiser les filtres</a>
+          </div>
+        </form>
+      </section>
+
+      <div class="page-header">
+        <h2 class="fiche-titre" style="font-size: 1.3rem;">Résultats du scan (<%= resultats.length %>)</h2>
+      </div>
+
+      <% if (resultats.length > 0) { %>
+        <div class="liste-cartes">
+          <% resultats.forEach((item) => { %>
+            <a href="<%= item.url %>" class="carte-item">
+              <div>
+                <div class="carte-item-header">
+                  <h2><%= item.nom %></h2>
+                  <span class="badge-hd badge-yellow"><%= item.categorieLabel %></span>
+                </div>
+                <p><%= item.description || 'Aucune description disponible.' %></p>
+              </div>
+              <% if (item.badges && item.badges.length > 0) { %>
+                <div class="carte-meta">
+                  <% item.badges.forEach((b) => { %>
+                    <span class="badge-hd <%= b.classe || '' %>"><%= b.texte %></span>
+                  <% }) %>
+                </div>
+              <% } %>
+            </a>
+          <% }) %>
+        </div>
+      <% } else { %>
+        <div class="panel-hd">
+          <p>Aucune donnée ne correspond aux critères sélectionnés dans les archives de Super-Terre.</p>
+        </div>
+      <% } %>
+    </main>
+  </div>
+</body>
+</html>

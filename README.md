@@ -17,12 +17,12 @@ Les commandes exactes, dans l'ordre, à exécuter depuis un clone vierge du dép
 ```bash
 git clone <url-du-depot>
 cd <dossier>
-# installation des dépendances
-# création de la base de données / migrations / seed
-# démarrage
+npm install
+npm run init-db
+npm start
 ```
 
-URL de l'application une fois lancée : http://localhost:XXXX
+URL de l'application une fois lancée : http://localhost:3000
 
 ## Correspondance avec le sujet
 

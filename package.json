@@ -2,6 +2,17 @@
   "name": "wiki-helldivers2",
   "version": "1.0.0",
   "description": "Wiki dynamique Helldivers 2 en Node.js, Express, EJS et SQLite",
+  "homepage": "https://github.com/Liam0978/Helldivers-2-wiki#readme",
+  "bugs": {
+    "url": "https://github.com/Liam0978/Helldivers-2-wiki/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Liam0978/Helldivers-2-wiki.git"
+  },
+  "license": "ISC",
+  "author": "",
+  "type": "commonjs",
   "main": "server.js",
   "scripts": {
     "init-db": "node db/init-db.js",
@@ -9,7 +20,9 @@
   },
   "dependencies": {
     "ejs": "^3.1.10",
-    "express": "^4.21.1",
+    "express": "^4.22.3",
+    "multer": "^2.5.0",
     "sqlite3": "^5.1.7"
-  }
+  },
+  "keywords": []
 }
