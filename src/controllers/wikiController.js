@@ -57,6 +57,11 @@ async function mettreEnAvantElement (requete, reponse, suivant)
             ? 'Élément mis en avant sur la page principale.'
             : 'Élément retiré de la mise en avant.';
 
+        if (requete.body && requete.body.retour === 'fiche')
+        {
+            return reponse.redirect(`/fiche/${slugFiche}/${idElement}`);
+        }
+
         reponse.redirect('/?msg=' + encodeURIComponent(message));
     }
     catch (erreur)
@@ -120,6 +125,7 @@ async function afficherFiche (requete, reponse, suivant)
         reponse.render('fiche-produit', {
             menu: getMenuCategories(),
             tableSlug: slugFiche,
+            misEnAvant: await modeleWiki.estElementMisEnAvant(slugFiche, idElement),
             ...donneesFiche
         });
     }
