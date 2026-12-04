@@ -70,10 +70,10 @@ INSERT INTO suffixe_navire (id, libelle) VALUES
 
 INSERT INTO amelioration (id, nom, cout_requisition, description_effet, branche, niveau_tier, image) VALUES
 (1, 'Donation de soutien', 2000, 'Les armes de soutien arrivent avec le maximum de chargeurs.', 'Pont', 1, '/images/upgrades/donation.png'),
-(2, 'Optimisation de l''espace de chargement', 5000, 'Augmente de 50 % le nombre d''utilisations de l''Aigle avant réarmement.', 'Hangar', 1, '/images/upgrades/optimisation-espace-chargement.png'),
-(3, 'Lubrification à la main', 4000, 'Réduit le temps de déploiement des armes de soutien de 1 seconde.', 'Atelier d''ingénierie', 1, '/images/upgrades/lubrification-a-la-main.png'),
-(4, 'Extension du magasin d''armement', 10000, 'Ajoute 1 utilisation supplémentaire par réarmement pour l''Aigle.', 'Hangar', 3, '/images/upgrades/extension-magasin-armement.png'),
-(5, 'Emballage supérieur', 15000, 'Les caisses de ravitaillement remplissent intégralement les armes de soutien.', 'Centre administratif patriotique', 4, '/images/upgrades/emballage-superieur.png');
+(2, 'Optimisation de l''espace de chargement', 5000, 'Augmente de 50 % le nombre d''utilisations de l''Aigle avant réarmement.', 'Hangar', 1, '/images/upgrades/optimisation_espace_chargement.png'),
+(3, 'Lubrification à la main', 4000, 'Réduit le temps de déploiement des armes de soutien de 1 seconde.', 'Atelier d''ingénierie', 1, '/images/upgrades/lubrification_main.png'),
+(4, 'Extension du magasin d''armement', 10000, 'Ajoute 1 utilisation supplémentaire par réarmement pour l''Aigle.', 'Hangar', 3, '/images/upgrades/extension_magasin_armement.png'),
+(5, 'Emballage supérieur', 15000, 'Les caisses de ravitaillement remplissent intégralement les armes de soutien.', 'Centre administratif patriotique', 4, '/images/upgrades/emballage_superieur.png');
 
 -- ==========================================
 -- 2. TABLES PRINCIPALES
