@@ -214,6 +214,15 @@ async function basculerElementMisEnAvant (categorieSlug, idElement) {
     return true;
 }
 
+// Indique si un élément est actuellement mis en avant sur la page d'accueil.
+async function elementEstMisEnAvant (categorieSlug, idElement) {
+    const element = await getAsync(
+        'SELECT id FROM elements_mis_en_avant WHERE categorie = ? AND id_element = ?',
+        [categorieSlug, idElement]
+    );
+    return Boolean(element);
+}
+
 // Récupère les informations complètes d'un élément mis en avant
 async function obtenirElementMisEnAvant (categorieSlug, idElement) {
     const configCategorie = CATEGORIES[categorieSlug];
@@ -723,6 +732,7 @@ async function supprimerEnregistrement (nomTable, idElement) {
 module.exports = {
     estElementMisEnAvant,
     basculerElementMisEnAvant,
+    elementEstMisEnAvant,
     obtenirDonneesAccueil,
     obtenirListeParCategorie,
     obtenirFicheDetaillee,

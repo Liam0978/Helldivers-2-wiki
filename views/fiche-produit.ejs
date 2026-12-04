@@ -20,10 +20,7 @@
           <h1 class="fiche-titre"><%= fiche.nom %></h1>
           <div style="display: flex; flex-wrap: wrap; gap: 10px;">
             <form action="/mettre-en-avant/<%= tableSlug %>/<%= fiche.id %>" method="POST" style="margin: 0;">
-              <input type="hidden" name="retour" value="fiche" />
-              <button type="submit" class="btn-hd">
-                <%= misEnAvant ? 'Retirer de la mise en avant' : 'Mettre en avant sur l’accueil' %>
-              </button>
+              <button type="submit" class="btn-hd">Mettre en avant sur l'accueil</button>
             </form>
             <a href="/admin/bd?table=<%= tableSlug %>&edit=<%= fiche.id %>" class="btn-hd btn-hd-secondary">Modifier dans la BD</a>
           </div>
