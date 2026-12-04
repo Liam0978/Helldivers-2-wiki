@@ -129,11 +129,10 @@ async function afficherFiche (requete, reponse, suivant)
             return reponse.status(404).send('Élément introuvable.');
         }
 
-        const misEnAvant = await modeleWiki.elementEstMisEnAvant(slugFiche, idElement);
-
         reponse.render('fiche-produit', {
             menu: getMenuCategories(),
             tableSlug: slugFiche,
+            misEnAvant: await modeleWiki.estElementMisEnAvant(slugFiche, idElement),
             ...donneesFiche
         });
     }
