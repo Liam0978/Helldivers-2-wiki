@@ -15,8 +15,8 @@ Node.js 26.13.1 LTS minimum
 Les commandes exactes, dans l'ordre, à exécuter depuis un clone vierge du dépôt :
 
 ```bash
-git clone https://github.com/Liam0978/Helldivers-2-wiki/main/
-cd helldivers2-wiki
+git clone https://github.com/Liam0978/Helldivers-2-wiki/
+cd Helldivers-2-wiki
 npm install
 npm run init-db
 npm start
